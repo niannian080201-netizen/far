@@ -1,0 +1,972 @@
+农场乐园
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>异变牧场 - 终极扩展终端</title>
+    <style id="base-styles">
+        @font-face { font-family: 'StoryFont'; src: local('STKaiti'), local('KaiTi'), local('Microsoft YaHei'); }
+        :root { --bg-body: #2c3e35; --app-bg: #f4fbf7; --panel-bg: rgba(255, 255, 255, 0.95); --input-bg: #e6f7ed; --btn-main: #dcfce7; --text-main: #3b4d43; --text-light: #7a9485; --danger-red: #8b0000; --love-pink: #fbcfe8; --sick-purple: #c084fc; --estrus-orange: #fb923c; --bubble-user-bg: var(--btn-main); --bubble-user-color: var(--text-main); --bubble-npc-bg: #ffffff; --bubble-border: 1px solid var(--input-bg); --bubble-radius: 20px; }
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; font-family: -apple-system, sans-serif; background: var(--bg-body); display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        #mobile-wrapper { width: 100%; height: 100%; max-width: 430px; background: var(--app-bg); color: var(--text-main); position: relative; display: flex; flex-direction: column; box-shadow: 0 0 50px rgba(0,0,0,0.5); overflow: hidden; transition: all 0.5s ease; }
+        .view { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; background: var(--app-bg); z-index: 1; }
+        .view.active { opacity: 1; pointer-events: auto; z-index: 10; }
+        .scroll-content { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 80px; }
+        .scroll-content::-webkit-scrollbar { width: 0px; }
+        .btn { background: var(--btn-main); color: var(--text-main); border: none; padding: 14px 20px; border-radius: 18px; font-size: 1rem; font-weight: bold; cursor: pointer; transition: 0.3s; width: 100%; box-sizing: border-box; text-align: center; }
+        .btn:hover { filter: brightness(0.95); transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .sticky-bottom { position: absolute; bottom: 0; left: 0; width: 100%; padding: 15px 20px; background: var(--panel-bg); box-shadow: 0 -5px 20px rgba(0,0,0,0.05); box-sizing: border-box; z-index: 50; display: flex; gap: 10px;}
+        input, textarea, select { width: 100%; padding: 14px 16px; border: none; border-radius: 15px; background: var(--input-bg); color: var(--text-main); box-sizing: border-box; font-family: inherit; font-size: 0.95rem; margin-bottom: 12px; }
+        h3 { margin: 0 0 10px 0; font-size: 1.1rem; color: var(--text-main); border-bottom: 1px dashed var(--btn-main); padding-bottom: 8px; }
+        .card { background: var(--panel-bg); padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 20px; }
+        .hud-row { display: flex; align-items: center; font-size: 0.8rem; gap: 10px; margin-bottom: 8px; }
+        .hud-label { width: 60px; color: var(--text-light); font-weight: bold;}
+        .hud-bar-bg { flex: 1; height: 8px; background: var(--input-bg); border-radius: 4px; overflow: hidden; }
+        .hud-bar-fill { height: 100%; transition: width 0.5s; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; background: var(--panel-bg); border-bottom: 1px solid var(--input-bg); z-index: 20; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .action-btn { background: var(--panel-bg); border: 1px solid var(--btn-main); padding: 12px 5px; border-radius: 15px; text-align: center; font-size: 0.85rem; color: var(--text-main); cursor: pointer; transition: 0.2s; font-weight: bold;}
+        .main-story-btn { background: linear-gradient(135deg, #a7f3d0 0%, #fbcfe8 100%); color: #2f4539; font-size: 1.15rem; padding: 20px; border-radius: 20px; text-align: center; font-weight: bold; cursor: pointer; margin-bottom: 20px; box-shadow: 0 8px 20px rgba(251, 207, 232, 0.4); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+        .ai-gen-btn { background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); color: #312e81; font-size: 1rem; padding: 15px; border-radius: 15px; text-align: center; font-weight: bold; cursor: pointer; margin-bottom: 15px;}
+        .npc-list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-radius: 15px; background: var(--panel-bg); border: 1px solid var(--input-bg); margin-bottom: 10px; cursor: pointer; }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 40px; background: var(--btn-main); display: flex; justify-content: center; align-items: center; font-size: 2rem; margin: 0 auto 15px auto; }
+        .chat-history { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: transparent; scroll-behavior: smooth; }
+        .msg { max-width: 85%; padding: 15px 20px; border-radius: var(--bubble-radius); font-family: 'StoryFont', serif; font-size: 1.05rem; line-height: 1.7; word-wrap: break-word; position: relative; }
+        .msg-npc { background: var(--bubble-npc-bg); align-self: flex-start; border-bottom-left-radius: 4px; border: var(--bubble-border); color: var(--text-main); }
+        .msg-user { background: var(--bubble-user-bg); align-self: flex-end; border-bottom-right-radius: 4px; color: var(--bubble-user-color); }
+        .msg-sys { background: transparent; color: var(--text-light); font-size: 0.85rem; text-align: center; align-self: center; border: 1px dashed var(--text-light); padding: 5px 15px; border-radius: 15px; margin: 10px 0;}
+        .loading-text { font-size: 0.85rem; color: var(--text-light); font-style: italic; display: none; margin-left: 10px; }
+        .options-area { padding: 10px 15px; display: flex; flex-direction: column; gap: 8px; background: var(--panel-bg); }
+        .opt-btn { background: var(--panel-bg); border: 1px solid var(--btn-main); color: var(--text-main); padding: 12px; border-radius: 15px; text-align: left; font-family: 'StoryFont', serif; font-size: 0.95rem; cursor: pointer; }
+        .input-area { padding: 15px; background: var(--panel-bg); border-top: 1px solid var(--input-bg); display: flex; gap: 10px; }
+        .input-area input { margin: 0; flex: 1; border-radius: 20px; }
+        .input-area .btn { width: auto; padding: 0 20px; border-radius: 20px; }
+        .npc-cfg-card { background: #f9fdfa; border: 1px solid var(--btn-main); padding: 15px; border-radius: 15px; margin-bottom: 10px; position: relative; }
+        .npc-cfg-card input, .npc-cfg-card textarea { padding: 10px; margin-bottom: 8px; font-size: 0.85rem; background: rgba(255,255,255,0.8);}
+        .btn-delete { position: absolute; top: 10px; right: 10px; background: #ffcccc; color: #8b0000; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; font-size: 12px; }
+        #global-loading { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.8); z-index: 999; display: none; justify-content: center; align-items: center; flex-direction: column; color: var(--text-main); font-weight: bold; font-family: 'StoryFont'; backdrop-filter: blur(5px);}
+        .spinner { width: 40px; height: 40px; border: 4px solid var(--input-bg); border-top: 4px solid var(--text-light); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px;}
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* 📱 手机 OS 专属 UI */
+        #view-phone-os { background: #000; z-index: 100; color: #fff; font-family: -apple-system, sans-serif; }
+        #phone-boot-screen { position: absolute; top:0; left:0; width:100%; height:100%; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 200; transition: opacity 0.5s; }
+        #phone-desktop { position: absolute; top:0; left:0; width:100%; height:100%; background-size: cover; background-position: center; display: none; flex-direction: column; background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop'); transition: background-image 0.5s;}
+        .phone-status-bar { padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; text-shadow: 0 1px 3px rgba(0,0,0,0.8); z-index: 110;}
+        .phone-apps-grid { padding: 20px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 15px; align-content: start; flex: 1; overflow-y: auto;}
+        
+        .app-icon-wrap { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: 0.2s; position: relative; }
+        .app-icon-wrap:active { transform: scale(0.9); }
+        .app-icon { width: 55px; height: 55px; border-radius: 14px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; font-size: 28px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.3); overflow: hidden; color:#fff; text-shadow: none;}
+        .app-icon.has-img { background-size: cover !important; background-position: center !important; font-size: 0 !important; color: transparent !important; }
+        .app-name { font-size: 11px; margin-top: 5px; text-shadow: 0 1px 3px rgba(0,0,0,0.8); white-space: nowrap; }
+        
+        .phone-dock-container { padding: 10px 15px 20px 15px; background: transparent; }
+        .phone-dock { background: rgba(255,255,255,0.25); backdrop-filter: blur(25px); padding: 15px; display: flex; justify-content: space-around; border-radius: 30px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.3);}
+        .phone-dock .app-name { display: none; }
+        
+        @keyframes appShake { 0% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } 100% { transform: rotate(-3deg); } }
+        .edit-mode-active .app-icon-wrap { animation: appShake 0.3s infinite; }
+        .edit-badge { position: absolute; top: -5px; right: 0px; background: #fff; border-radius: 50%; width: 20px; height: 20px; display: none; justify-content: center; align-items: center; font-size: 12px; color: #ff3b30; box-shadow: 0 2px 5px rgba(0,0,0,0.3); z-index: 5; }
+        .edit-mode-active .edit-badge { display: flex; }
+
+        .phone-app-view { position: absolute; top:0; left:0; width:100%; height:100%; background: #f0f0f5; color: #000; display: none; flex-direction: column; z-index: 150; animation: slideUp 0.3s cubic-bezier(0.1, 0.8, 0.2, 1); }
+        @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .app-header { background: rgba(255,255,255,0.8); backdrop-filter: blur(10px); padding: 45px 15px 15px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; font-weight: bold; }
+        .app-body { flex: 1; overflow-y: auto; padding: 20px; }
+        .phone-input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px; margin-bottom: 15px; box-sizing: border-box; background: #fff; font-size: 14px;}
+        .phone-btn { background: #007aff; color: #fff; border: none; padding: 12px; border-radius: 10px; width: 100%; font-weight: bold; margin-bottom: 10px; cursor: pointer;}
+        #phone-toast { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 300; display: none; opacity: 0; transition: opacity 0.3s; white-space: nowrap; box-shadow: 0 4px 15px rgba(0,0,0,0.2);}
+        
+        /* 微信聊天增强样式 */
+        .contact-item { background: #fff; padding: 15px; border-radius: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: 0.2s;}
+        .contact-item.blocked { opacity: 0.5; filter: grayscale(1); }
+        .p-chat-history { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: #e5e5ea; scroll-behavior: smooth;}
+        .p-msg { max-width: 75%; padding: 10px 15px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-wrap: break-word;}
+        .p-msg-npc-container { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start;}
+        .p-msg-npc-container img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover;}
+        .p-msg-npc { background: #fff; align-self: flex-start; border-bottom-left-radius: 4px; color: #000; }
+        .p-msg-user { background: #007aff; align-self: flex-end; border-bottom-right-radius: 4px; color: #fff; margin-left: auto;}
+        
+        .p-input-area { background: #f9f9f9; padding: 10px 15px; border-top: 1px solid #ccc; display: flex; gap: 10px; align-items: center; z-index: 20;}
+        .p-input-area input { flex: 1; border: 1px solid #ccc; border-radius: 20px; padding: 8px 15px; font-size: 15px; outline: none;}
+        .p-input-area button { background: #007aff; color: #fff; border: none; border-radius: 50%; width: 35px; height: 35px; font-weight: bold; transition: 0.2s;}
+        .p-input-area button:disabled { background: #ccc; cursor: not-allowed; }
+        .p-input-btn-plus { background: transparent !important; color: #000 !important; font-size: 26px !important; width: 30px !important; height: 30px !important; display: flex; justify-content: center; align-items: center; padding: 0 !important; cursor: pointer; }
+        
+        .msg-type-voice { background: #95ec69 !important; color: #000 !important; display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 60px; justify-content: space-between;}
+        .msg-type-redpacket { background: #fa9d3b !important; color: #fff !important; padding: 15px !important; border-radius: 10px !important; min-width: 150px;}
+        .msg-type-theater { background: #000 !important; color: #00ff00 !important; font-family: monospace; border: 1px solid #333 !important; border-radius: 8px !important; width: 100%; font-size: 12px;}
+        .msg-type-image img { max-width: 100%; border-radius: 10px; margin-bottom: 5px; }
+        .msg-type-link { background: #fff !important; color: #000 !important; padding: 12px !important; border: 1px solid #ddd; border-radius: 10px !important; min-width: 180px; display: flex; flex-direction: column; gap: 5px;}
+
+        /* 同人文阅读器 */
+        .zhihu-article { background: #ffffff; width: 100%; min-height: 100%; padding: 20px; padding-bottom: 80px; box-sizing: border-box; color: #121212; overflow-y: auto;}
+        .zh-content-area { font-size: 16px; line-height: 1.7; white-space: pre-wrap; word-wrap: break-word; }
+        .zh-update-divider { text-align: center; margin: 30px 0; position: relative; }
+        .zh-update-divider::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; border-top: 1px dashed #ebebeb; z-index: 1; }
+        .zh-update-divider span { position: relative; background: #fff; padding: 0 15px; color: #8590a6; font-size: 12px; z-index: 2; font-style: italic;}
+        @keyframes fadeInZhihu { from{opacity:0; transform:translateY(5px);} to{opacity:1; transform:translateY(0);} }
+
+        /* 暗网论坛 */
+        .tw-post { display: flex; gap: 12px; padding: 15px; border-bottom: 1px solid #e1e8ed; cursor: pointer; }
+        .tw-avatar { width: 48px; height: 48px; border-radius: 50%; background: #ccc; flex-shrink: 0; display:flex; justify-content:center; align-items:center; font-size:20px; overflow:hidden;}
+        .tw-avatar img { width: 100%; height: 100%; object-fit: cover;}
+        .tw-body { flex: 1; }
+        .tw-content { font-size: 15px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; margin-top:5px;}
+        .forum-input-bar { position: absolute; bottom: 0; left: 0; width: 100%; padding: 10px 15px; display: flex; gap: 10px; border-top: 1px solid #e1e8ed; box-sizing: border-box; z-index: 20; background: inherit;}
+        .forum-input-bar input { flex: 1; margin: 0; background: #e1e8ed; color: #000; border: none; border-radius: 20px; padding: 10px 15px; font-size: 14px; outline: none;}
+        .forum-input-bar button { background: #1da1f2; color: #fff; border: none; border-radius: 20px; padding: 0 15px; font-weight: bold;}
+
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-50px) scale(1.5); color: #ff3b30;} }
+        .gongde-plus { position: fixed; color: #f59e0b; font-weight: bold; font-size: 24px; pointer-events: none; animation: floatUp 0.8s ease-out forwards; z-index: 9999; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .bm-item-card { padding: 15px; border: 1px solid #f9a8d4; border-radius: 10px; margin-bottom: 10px; background: rgba(255,255,255,0.8); cursor: pointer; transition: 0.3s; color: #831843;}
+        .bm-item-card.selected { background: #fbcfe8; border: 2px solid #be185d; transform: scale(1.02); box-shadow: 0 4px 10px rgba(190,24,93,0.2); }
+        
+        /* 🗺️ 全新交互式大地图样式 */
+        .interactive-map-board { background: #2f3e36; border-radius: 15px; padding: 20px; position: relative; min-height: 350px; overflow: hidden; box-shadow: inset 0 0 20px rgba(0,0,0,0.5); border: 2px solid #1a2520; }
+        .map-bg-grid { position: absolute; top:0; left:0; width:100%; height:100%; background-image: radial-gradient(#4a6356 1px, transparent 1px); background-size: 20px 20px; opacity: 0.3; pointer-events: none; }
+        .map-zone { background: rgba(0,0,0,0.4); border: 1px dashed #7a9485; border-radius: 15px; padding: 10px; margin-bottom: 15px; position: relative; z-index: 2;}
+        .map-zone-title { color: #a7f3d0; font-size: 14px; font-weight: bold; margin-bottom: 10px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); border-bottom: 1px solid rgba(167,243,208,0.3); padding-bottom: 5px;}
+        .map-nodes-container { display: flex; gap: 15px; flex-wrap: wrap; }
+        .map-node { background: linear-gradient(135deg, #f4fbf7, #dcfce7); border: 2px solid #3b4d43; border-radius: 12px; padding: 10px 15px; font-size: 13px; font-weight: bold; color: #2c3e35; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .map-node:active { transform: scale(0.92) translateY(2px); box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+        .map-node.danger { background: linear-gradient(135deg, #ffe4e6, #fecdd3); border-color: #9f1239; color: #881337; }
+        .map-node-icon { font-size: 18px; }
+    </style>
+</head>
+<body>
+
+<div id="mobile-wrapper">
+    <div id="global-loading"><div class="spinner"></div><div id="gl-text">连接引擎中...</div></div>
+    <div id="view-intro" class="view active" style="justify-content: center; padding: 30px;">
+        <div id="typewriter" style="font-family: 'StoryFont'; font-size: 1.3rem; line-height: 2.2; text-align: center; opacity: 0; transition: 1s;">剧烈的撞击...<br>再睁眼时，你来到了异变牧场。</div>
+    </div>
+
+    <!-- 全局设置 -->
+    <div id="view-settings" class="view">
+        <div class="header-top"><strong style="font-size: 1.1rem;">⚙️ 终端系统设定</strong></div>
+        <div class="scroll-content">
+            <div class="card" style="border: 2px solid var(--text-light);">
+                <h3 style="border-bottom: 1px dashed var(--text-light);">📱 终端屏幕适配</h3>
+                <div class="grid-2"><div><div style="font-size:0.8rem; color:var(--text-light);">最大宽度</div><input type="text" id="set-dev-width" value="430px"></div><div><div style="font-size:0.8rem; color:var(--text-light);">高度</div><input type="text" id="set-dev-height" value="100%"></div></div>
+            </div>
+            <div class="card">
+                <h3>🔗 灵魂引擎接入</h3>
+                <input type="text" id="set-url" placeholder="代理地址 (如: https://api.openai.com/v1)">
+                <input type="password" id="set-key" placeholder="API Key (空则本地模拟)">
+                <div class="grid-2" style="margin-bottom: 10px;">
+                    <button class="btn" style="background: var(--input-bg); border: 1px dashed var(--text-main);" onclick="justTestAPI('main')">⚡ 测试连接</button>
+                    <button class="btn" style="background: var(--input-bg); border: 1px dashed var(--text-main);" onclick="justFetchModels('main')">📥 拉取模型</button>
+                </div>
+                
+                <div style="display:flex; gap:10px; margin-bottom:10px;">
+                    <select id="set-model-select" onchange="document.getElementById('set-model').value=this.value" style="flex:1; margin-bottom:0;"><option value="gpt-3.5-turbo">拉取后在这选</option></select>
+                    <input type="text" id="set-model" placeholder="或在此手动输入模型" value="gpt-3.5-turbo" style="flex:1; margin-bottom:0;">
+                </div>
+                
+                <div id="api-status" style="font-size: 0.8rem; color: var(--text-light); text-align: center; margin-top: 8px;">状态：未连接</div>
+            </div>
+            <div class="card">
+                <h3>🎮 玩家世界观设定</h3>
+                <input type="number" id="set-word-count" placeholder="字数例如：200" value="200">
+                <input type="text" id="set-name" placeholder="玩家名字" value="念念">
+                <!-- 预设为了人类被当残疾兽人的设定 -->
+                <textarea id="set-desc" rows="4">纯种人类（没有兽耳兽尾）。但在这个没有人类的现代兽人世界，被当成残缺、重度残疾的雌性兽人豢养。</textarea>
+            </div>
+            <div class="card"><h3>🐾 羁绊角色档案</h3><div id="npc-edit-container"></div><button class="btn" style="background: transparent; border: 1px dashed var(--btn-main); margin-top: 10px;" onclick="addNpcCardUI('', '', '', '')">＋ 手动引入新角色</button></div>
+        </div>
+        <div class="sticky-bottom"><button class="btn" style="background: var(--input-bg);" onclick="cancelSettings()">🔙 退出</button><button class="btn" style="background: #bbf7d0;" onclick="saveSettings()">💾 保存</button></div>
+    </div>
+
+    <!-- 主页看板 -->
+    <div id="view-home" class="view">
+        <div class="header-top"><strong style="font-size: 1.2rem;">终端主控台</strong><button class="action-btn" style="border:none; background:var(--input-bg);" onclick="openSettings()">⚙️</button></div>
+        <div class="scroll-content">
+            <div class="main-story-btn" onclick="enterMainStory()">📖 继续主线剧情</div>
+            <div class="card" style="border: 2px solid #007aff; background: linear-gradient(135deg, #f0f8ff, #e6f0fa);"><h3 style="color: #007aff; border-bottom-color: #007aff;">📱 私人通讯终端</h3><div style="font-size: 0.8rem; color: #666; margin-bottom: 10px;">发现一部遗落的智能设备。</div><button class="btn" style="background: #007aff; color: #fff;" onclick="launchPhoneOS()">💻 启动系统</button></div>
+            <div class="card"><h3>🕹️ 动作与记录</h3><div class="grid-2"><div class="action-btn" style="background: #fef08a;" onclick="document.getElementById('modal-main-game').style.display='flex'">🎮 电子木鱼</div><div class="action-btn" style="background: #fbcfe8; color: #831843;" onclick="openItemGamePrep()">🔞 隐秘互动</div></div><div class="action-btn" style="background: var(--btn-main); border: none; margin-top:10px;" onclick="openWorldbookView()">➕ 查阅世界书 (Lorebook)</div></div>
+            
+            <!-- 🗺️ 全新重构的大地图互动板块 -->
+            <div class="card" style="background: transparent; border: none; padding: 0; box-shadow: none;">
+                <h3 style="margin-left:5px;">🗺️ 农场全景探索</h3>
+                <div style="font-size:0.8rem; color:#888; margin-bottom:10px; margin-left:5px;">点击区域进行探索，可能撞见角色或触发事件...</div>
+                <div class="interactive-map-board" id="interactive-map-board">
+                    <div class="map-bg-grid"></div>
+                    <!-- 内部节点由 JS 渲染 -->
+                </div>
+            </div>
+
+            <div class="card"><h3>👥 羁绊角色档案</h3><div class="ai-gen-btn" onclick="generateNpcViaAPI()">✨ API 生成未知原住民</div><div id="home-npc-list"></div></div>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div id="modal-main-game" style="position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index: 800; display:none; flex-direction:column; justify-content:center; align-items:center;">
+        <div class="card" style="width:80%; max-width:300px; text-align:center;"><h3>✨ 电子木鱼</h3><div id="muyu-btn" style="font-size: 80px; margin: 20px 0; cursor: pointer; user-select:none; -webkit-tap-highlight-color: transparent;" onclick="playMiniGame(event)">🐟</div><p id="muyu-result" style="color:#7a9485; font-size:14px;">心如止水...点击积攒功德</p><button class="btn" onclick="document.getElementById('modal-main-game').style.display='none'">退出</button></div>
+    </div>
+    <div id="modal-item-game" style="position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index: 800; display:none; flex-direction:column; justify-content:center; align-items:center;">
+        <div class="card" style="width:85%; max-width:350px;">
+            <h3 style="color:#831843;">🔞 隐秘互动</h3>
+            <div class="grid-2" style="margin-bottom:10px;"><select id="item-npc-select" style="padding:10px; margin-bottom:0; font-size:13px;"></select><input type="number" id="item-wc-input" style="padding:10px; margin-bottom:0; font-size:13px;" placeholder="字数(如800)" value="800"></div>
+            <select id="item-role-select" style="margin-bottom:15px; padding:10px;"><option value="sub">我的身份：Sub (承受方)</option><option value="dom">我的身份：Dom (支配方)</option></select>
+            <button class="btn" style="background:#fbcfe8; color:#831843; margin-bottom:15px;" onclick="drawBlackMarketItem()">🎲 抽取3个特殊道具</button>
+            <div id="item-result-area" style="display:none; background:#fff0f5; padding:15px; border-radius:10px; border:1px solid #f9a8d4; margin-bottom:15px;"><div style="font-size:12px; color:#be185d; margin-bottom:8px; text-align:center;">(点击卡片可多选)</div><div id="item-list-container"></div></div>
+            <div class="grid-2"><button class="btn" style="background:#e5e5ea; color:#333;" onclick="document.getElementById('modal-item-game').style.display='none'">取消</button><button class="btn" id="btn-start-item-play" style="background:#f9a8d4; color:#fff; display:none;" onclick="enterItemGame()">开始互动</button></div>
+        </div>
+    </div>
+    <div id="modal-npc-edit" style="position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index: 800; display:none; flex-direction:column; justify-content:center; align-items:center;">
+        <div class="card" style="width:85%; max-width:350px;"><h3>📝 编辑角色档案</h3><input type="text" id="quick-edit-name"><input type="text" id="quick-edit-loc"><textarea id="quick-edit-desc" rows="3"></textarea><input type="text" id="quick-edit-moods"><div class="grid-2" style="margin-top:15px;"><button class="btn" onclick="closeNpcEditModal()">取消</button><button class="btn" style="background:var(--love-pink);" onclick="saveNpcEditModal()">保存</button></div></div>
+    </div>
+
+    <!-- 世界书 / 详情 / 聊天 -->
+    <div id="view-worldbook" class="view"><div class="header-top"><strong>📖 世界书档案</strong><button class="btn" style="width:auto; padding:6px 15px;" onclick="switchView('view-home')">返回</button></div><div class="scroll-content"><div id="wb-list-container"></div><button class="btn" style="background:transparent; border:1px dashed var(--btn-main); margin-top:10px;" onclick="addWbUI('', '', 'all')">＋ 添加词条</button><button class="btn" style="background:#bbf7d0; margin-top:20px;" onclick="saveWorldbook()">💾 保存</button></div></div>
+    <div id="view-npc-detail" class="view"><div class="scroll-content" style="padding-top:40px;"><div class="profile-avatar" id="detail-avatar"></div><h2 style="text-align:center; margin-bottom:5px;" id="detail-name">姓名</h2><div style="text-align:center; margin-bottom:10px;"><span style="background:var(--input-bg); padding:3px 10px; border-radius:10px; font-size:0.8rem;" id="detail-location">常驻地</span></div><p style="text-align:center; color:var(--text-light); font-size:0.9rem;" id="detail-desc">描述</p><div style="text-align:center; margin-bottom:20px;"><button class="btn" style="width:auto; padding:6px 15px; font-size:12px; background:#e5e5ea; color:#333;" onclick="openNpcEditModal()">📝 编辑设定</button></div><div class="card"><h3>🧬 监测面板</h3><div class="hud-row"><span class="hud-label">好感度</span><div class="hud-bar-bg"><div class="hud-bar-fill" id="detail-affection-bar" style="background:var(--love-pink);"></div></div></div><div class="hud-row"><span class="hud-label">变异波动</span><div class="hud-bar-bg"><div class="hud-bar-fill" id="detail-illness-bar" style="background:var(--sick-purple);"></div></div></div></div><div class="grid-2"><button class="btn" style="background:var(--love-pink); color:#fff;" onclick="startSoloEvent()">💬 靠近互动</button><button class="btn" onclick="switchView('view-home')">🔙 返回</button></div></div></div>
+    <div id="view-chat" class="view"><div class="header-top"><div><strong id="chat-title">📍 剧情模式</strong></div><button class="btn" style="width:auto; padding:6px 15px;" onclick="switchView('view-home')">🏠 主页</button></div><div class="chat-history" id="chat-history"><div class="loading-text" id="api-loading">引擎推演中...</div></div><div class="options-area" id="dynamic-options"></div><div class="input-area"><input type="text" id="chat-input" placeholder="行动或说话..." onkeypress="if(event.key==='Enter') sendMsg()"><button class="btn" id="send-btn" onclick="sendMsg()">发送</button></div></div>
+
+    <!-- 📱 手机系统界面 -->
+    <div id="view-phone-os" class="view">
+        <div id="phone-toast">提示</div>
+        <div id="phone-boot-screen"><div style="font-size: 50px; margin-bottom: 20px;">🍎</div><button class="phone-btn" style="width: 200px; background: rgba(255,255,255,0.2);" onclick="enterPhoneDesktop()">进入系统</button></div>
+
+        <div id="phone-desktop">
+            <div class="phone-status-bar"><span id="phone-time">12:00</span><span><span style="cursor:pointer; margin-right:15px; font-size:15px;" onclick="toggleAppEditMode()">✏️编辑</span> 📶 5G 🔋 100%</span></div>
+            <div class="phone-apps-grid" id="desktop-apps-container"></div>
+            <div class="phone-dock-container"><div class="phone-dock" id="dock-apps-container"></div></div>
+            <input type="file" id="icon-upload-input" style="display:none;" accept="image/*">
+        </div>
+
+        <!-- 狗东商城 -->
+        <div id="app-shop" class="phone-app-view" style="background:#f2f2f7;">
+            <div class="app-header" style="background:#fff; border-bottom:none;">
+                <span style="color:#f02b2b; cursor:pointer;" onclick="closeApp('app-shop')">⟨ 桌面</span>
+                <span style="font-weight:900; color:#f02b2b; font-size:18px;">JD 狗东商城</span>
+                <span style="width:40px; text-align:right; font-size:20px; cursor:pointer;" onclick="refreshShopItems()">🔄</span>
+            </div>
+            <div class="app-body" style="padding:15px;">
+                <div style="background:linear-gradient(135deg, #f02b2b, #ff5e5e); color:#fff; padding:20px; border-radius:15px; margin-bottom:20px; text-align:left; box-shadow:0 5px 15px rgba(240,43,43,0.3);">
+                    <div style="font-size:13px; opacity:0.9;">狗东小金库余额</div>
+                    <div style="font-size:30px; font-weight:bold; margin-top:5px;" id="shop-wallet-display">¥ 0.00</div>
+                </div>
+                
+                <div style="display:flex; justify-content:space-between; margin-bottom:25px; text-align:center; font-size:12px; color:#333;">
+                    <div onclick="showToast('骑手正躲避变异体，外卖暂停')" style="cursor:pointer;"><div style="font-size:26px; background:#fff; border-radius:15px; width:55px; height:55px; display:flex; align-items:center; justify-content:center; margin:0 auto 5px; box-shadow:0 2px 8px rgba(0,0,0,0.05);">🍔</div>狗东外卖</div>
+                    <div onclick="showToast('快递点已被变异藤蔓缠绕')" style="cursor:pointer;"><div style="font-size:26px; background:#fff; border-radius:15px; width:55px; height:55px; display:flex; align-items:center; justify-content:center; margin:0 auto 5px; box-shadow:0 2px 8px rgba(0,0,0,0.05);">📦</div>寄收快递</div>
+                    <div onclick="showToast('超市正常营业中...')" style="cursor:pointer;"><div style="font-size:26px; background:#fff; border-radius:15px; width:55px; height:55px; display:flex; align-items:center; justify-content:center; margin:0 auto 5px; box-shadow:0 2px 8px rgba(0,0,0,0.05);">🛒</div>狗东超市</div>
+                    <div onclick="showToast('百货区物资严重短缺')" style="cursor:pointer;"><div style="font-size:26px; background:#fff; border-radius:15px; width:55px; height:55px; display:flex; align-items:center; justify-content:center; margin:0 auto 5px; box-shadow:0 2px 8px rgba(0,0,0,0.05);">🏬</div>废土百货</div>
+                </div>
+                
+                <h4 style="margin:0 0 10px 5px; color:#333;">为您推荐</h4>
+                <div id="shop-loading" style="display:none; text-align:center; padding:20px; color:#f02b2b;"><div class="spinner" style="margin:0 auto 10px; border-top-color:#f02b2b;"></div>进货中...</div>
+                <div id="shop-items-container" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <!-- 商品卡片会动态渲染在这里 -->
+                </div>
+            </div>
+            
+            <div id="modal-shop-action" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:180; display:none; flex-direction:column; justify-content:flex-end;">
+                <div style="background:#fff; border-radius:20px 20px 0 0; padding:20px; color:#333;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                        <h3 style="margin:0; border:none; color:#f02b2b;">商品互动</h3>
+                        <span style="color:#999; cursor:pointer;" onclick="document.getElementById('modal-shop-action').style.display='none'">关闭</span>
+                    </div>
+                    <div id="shop-modal-item-info" style="background:#f9f9f9; padding:15px; border-radius:10px; margin-bottom:15px; font-size:14px; color:#666;"></div>
+                    <label style="font-size:12px; font-weight:bold; display:block; margin-bottom:5px;">选择羁绊角色：</label>
+                    <select id="shop-action-npc" class="phone-input" style="border:1px solid #ddd;"></select>
+                    <div style="display:flex; gap:10px; margin-top:15px;">
+                        <button class="phone-btn" style="background:#ff9500; flex:1;" onclick="executeShopAction('buy')">🎁 自己花钱买给TA</button>
+                        <button class="phone-btn" style="background:#f02b2b; flex:1;" onclick="executeShopAction('beg')">🥺 发链接让TA给我买</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 同人文阅读器 -->
+        <div id="app-fanfic" class="phone-app-view">
+            <div id="fanfic-config-area" style="display:flex; flex-direction:column; height:100%;">
+                <div class="app-header"><span style="color:#007aff; cursor:pointer;" onclick="closeApp('app-fanfic')">⟨ 桌面</span><span>定制小说</span><span style="width:40px;"></span></div>
+                <div class="app-body" style="background:#f2f2f7;">
+                    <div style="background:#fff; padding:15px; border-radius:15px;">
+                        <label style="font-size:12px; font-weight:bold;">男主(NPC)</label><select id="fanfic-npc-select" class="phone-input"></select>
+                        <label style="font-size:12px; font-weight:bold;">设定梗</label><textarea id="fanfic-plot" class="phone-input" rows="2"></textarea>
+                        
+                        <label style="font-size:12px; font-weight:bold;">专属文风设定</label>
+                        <select id="fanfic-style-select" class="phone-input" onchange="handleFanficStyleChange(this)"></select>
+
+                        <button class="phone-btn" style="background:#5856d6;" onclick="generateFanfic()">✨ 召唤太太产粮</button>
+                    </div>
+                    
+                    <div style="margin-top:20px;">
+                        <strong style="font-size:14px; color:#8e8e93; margin-left:5px;">📖 历史产粮记录</strong>
+                        <div id="fanfic-history-list" style="margin-top:10px; display:flex; flex-direction:column; gap:10px;"></div>
+                    </div>
+
+                    <div id="fanfic-loading" style="display:none; text-align:center; padding:20px; font-size:13px; color:#5856d6;"><div class="spinner" style="margin:0 auto 10px; border-top-color:#5856d6;"></div>太太疯狂码字中...</div>
+                </div>
+            </div>
+            
+            <div id="fanfic-reader-area" style="display:none; flex-direction:column; height:100%; position:relative;">
+                <div class="app-header" style="background:#fff; padding: 40px 15px 10px;"><span style="color:#8590a6; cursor:pointer;" onclick="closeFanficReader()">⟨ 返回</span><span>盐言故事</span><span style="width:60px;"></span></div>
+                <div class="zhihu-article" id="zh-article-body">
+                    <div class="zh-title" id="zh-title-text" style="font-size:20px;font-weight:bold;margin-bottom:20px;">档案</div>
+                    <div class="zh-content-area" id="zh-content-box"></div>
+                </div>
+                <div class="zh-action-bar" style="position:absolute; bottom:0; left:0; width:100%; display:flex; padding:10px; background:#fff; border-top:1px solid #eee;">
+                    <input type="text" id="zh-reply-input" style="flex:1; border:none; padding:10px; border-radius:20px; background:#f0f0f0;" placeholder="你想怎么做...">
+                    <button style="border:none; background:#0066ff; color:#fff; padding:0 15px; border-radius:20px; margin-left:10px;" id="zh-reply-btn" onclick="continueFanfic()">追更</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 暗网论坛 -->
+        <div id="app-forum" class="phone-app-view" style="background: #f5f8fa;">
+            <div id="forum-list-view" style="display:flex; flex-direction:column; height:100%;">
+                <div class="app-header" style="background:inherit; border-bottom:1px solid #e1e8ed; padding:45px 15px 10px; transition:0.3s;"><span style="color:#1da1f2; cursor:pointer; font-weight:bold; font-size:14px;" onclick="closeApp('app-forum')">⟨ 退网</span><span style="font-size:16px; font-weight:800;" id="forum-tab-title">首页推荐</span><span style="display:flex; gap:15px; font-size:18px;"><span style="cursor:pointer;" onclick="refreshForum()">🔄</span><span style="cursor:pointer;" onclick="switchForumTab()">🔀</span><span id="forum-post-btn-icon" style="cursor:pointer; color:#1da1f2;" onclick="document.getElementById('modal-forum-post').style.display='flex'">➕</span></span></div>
+                <div class="app-body" id="forum-content" style="padding:0; background:inherit; transition:0.3s;"></div>
+            </div>
+            <div id="forum-detail-view" style="display:none; flex-direction:column; height:100%; position:absolute; top:0; width:100%; background:inherit; z-index:160;">
+                <div class="app-header" style="background:inherit; border-bottom:1px solid #e1e8ed; padding:45px 15px 10px;"><span style="color:#1da1f2; cursor:pointer; font-weight:bold;" onclick="closeForumDetail()">⟨ 返回</span><span style="font-size:16px; font-weight:800;">推文详情</span><span style="width:50px;"></span></div>
+                <div class="app-body" id="forum-detail-scroll" style="padding:0; padding-bottom:60px; background:inherit;"><div class="tw-detail-main" id="fd-main" style="padding:15px; border-bottom:1px solid #e1e8ed;"></div><div id="fd-replies-loading" style="display:none; text-align:center; padding:20px; font-size:13px;"><div class="spinner" style="margin:0 auto 10px;"></div>获取中...</div><div id="fd-replies-list"></div></div>
+                <div class="forum-input-bar" id="forum-input-bar-container"><input type="text" id="forum-reply-input" placeholder="发布回复..." onkeypress="if(event.key==='Enter') sendForumReply()"><button onclick="sendForumReply()" id="btn-forum-reply">回复</button></div>
+            </div>
+            <div id="modal-forum-post" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:170; display:none; flex-direction:column; justify-content:flex-end;">
+                <div style="background:#fff; border-radius:20px 20px 0 0; padding:20px; height:60%; color:#000;">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:15px; align-items:center;">
+                        <span style="color:#657786; cursor:pointer;" onclick="this.parentNode.parentNode.parentNode.style.display='none'">取消</span>
+                        <select id="forum-post-identity" onchange="handleIdentityChange(this)" style="background:#e1e8ed; border:none; padding:5px 10px; border-radius:15px; outline:none; font-size:12px; max-width:140px; text-overflow:ellipsis;"></select>
+                        <button style="background:#1da1f2; color:#fff; border:none; padding:5px 15px; border-radius:15px; font-weight:bold;" onclick="submitUserPost()" id="btn-forum-send">发推</button>
+                    </div>
+                    <textarea id="forum-post-input" style="width:100%; border:none; outline:none; font-size:16px; resize:none;" rows="6" placeholder="有什么新鲜事？"></textarea>
+                </div>
+            </div>
+        </div>
+        
+        <div id="app-settings" class="phone-app-view">
+            <div class="app-header"><span style="color:#007aff; cursor:pointer;" onclick="closeApp('app-settings')">⟨ 桌面</span><span>设置</span><span style="width:40px;"></span></div>
+            <div class="app-body" style="background:#f2f2f7;">
+                <div style="background:#fff; padding:15px; border-radius:15px; margin-bottom:20px;">
+                    <label style="font-size:12px; font-weight:bold; color:#8e8e93; display:block; margin-bottom:10px;">🔗 节点网络设定</label>
+                    <input type="text" id="p-set-url" class="phone-input" placeholder="Base URL">
+                    <input type="password" id="p-set-key" class="phone-input" placeholder="API Key (必填)">
+                    <div style="display:flex; gap:10px; margin-bottom:10px;"><button class="phone-btn" style="background:#e5e5ea; color:#333; margin:0;" onclick="justTestAPI('phone')">测试连接</button><button class="phone-btn" style="background:#e5e5ea; color:#333; margin:0;" onclick="justFetchModels('phone')">拉取模型</button></div>
+                    <div style="display:flex; gap:10px; margin-bottom:15px;">
+                        <select id="p-model-select" class="phone-input" onchange="document.getElementById('p-set-model').value=this.value" style="flex:1; margin-bottom:0;"><option value="gpt-3.5-turbo">选模型</option></select>
+                        <input type="text" id="p-set-model" class="phone-input" placeholder="或在此手动填入" value="gpt-3.5-turbo" style="flex:1; margin-bottom:0;">
+                    </div>
+                    <button class="phone-btn" style="background: #007aff; margin:0;" onclick="savePhoneSettings()">💾 保存网络配置</button>
+                </div>
+                
+                <div style="background:#fff; padding:15px; border-radius:15px; margin-bottom:20px;">
+                    <label style="font-size:12px; font-weight:bold; color:#8e8e93; display:block; margin-bottom:10px;">🌐 论坛偏好设定</label>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <div style="flex:1;"><span style="font-size:12px; display:block; margin-bottom:5px;">单次刷出帖子数</span><input type="number" id="p-set-forum-post" class="phone-input" style="margin-bottom:0;" value="6"></div>
+                        <div style="flex:1;"><span style="font-size:12px; display:block; margin-bottom:5px;">NPC自动跟帖数</span><input type="number" id="p-set-forum-reply" class="phone-input" style="margin-bottom:0;" value="5"></div>
+                    </div>
+                </div>
+
+                <div style="background:#fff; padding:15px; border-radius:15px;">
+                    <label style="font-size:12px; font-weight:bold; color:#8e8e93; display:block; margin-bottom:10px;">🖼️ 个性化与壁纸</label>
+                    <button class="phone-btn" style="background:#34c759; margin-bottom:10px;" onclick="document.getElementById('wallpaper-upload').click()">从相册选择新壁纸</button>
+                    <button class="phone-btn" style="background:#ff3b30; margin:0;" onclick="resetWallpaper()">恢复系统默认壁纸</button>
+                    <input type="file" id="wallpaper-upload" style="display:none;" accept="image/*">
+                </div>
+            </div>
+        </div>
+        
+        <div id="app-chat" class="phone-app-view"><div class="app-header"><span style="color:#007aff; cursor:pointer;" onclick="closeApp('app-chat')">⟨ 桌面</span><span>M-Chat</span><span style="color:#007aff; cursor:pointer; font-size:20px;" onclick="openContactEditor()">＋</span></div><div class="app-body" id="p-contact-list" style="background: #f2f2f7; padding: 10px;"></div></div>
+        
+        <div id="app-chat-room" class="phone-app-view" style="z-index: 160;">
+            <div class="app-header"><span style="color:#007aff; cursor:pointer;" onclick="closeApp('app-chat-room')">⟨ 返回</span><span id="p-room-name" style="font-size:16px;">联系人</span><span style="width:40px; text-align:right; font-size:20px; cursor:pointer;" onclick="openContactEditorFromChat()">···</span></div>
+            <div class="p-chat-history" id="p-chat-history"></div>
+            <div class="p-input-area" style="flex-direction:column; padding:0;">
+                <div style="display:flex; width:100%; padding:10px 15px; box-sizing:border-box; gap:10px; align-items:center;">
+                    <button class="p-input-btn-plus" onclick="togglePlusPanel()">⊕</button>
+                    <input type="text" id="p-chat-input" placeholder="发消息..." onkeypress="if(event.key==='Enter') sendPhoneMsg()">
+                    <button onclick="sendPhoneMsg()" id="btn-phone-send" style="background:#34c759;">↑</button>
+                </div>
+                <div id="p-plus-panel" style="display:none; width:100%; background:#f2f2f7; padding:20px 15px; box-sizing:border-box; grid-template-columns:repeat(4,1fr); gap:15px; border-top:1px solid #ddd;">
+                    <div onclick="triggerPlusAction('camera')" style="text-align:center;cursor:pointer;"><div style="background:#fff;border-radius:15px;padding:15px;font-size:24px;margin-bottom:5px;">📷</div><span style="font-size:11px;">拍照</span></div>
+                    <div onclick="triggerPlusAction('photo')" style="text-align:center;cursor:pointer;"><div style="background:#fff;border-radius:15px;padding:15px;font-size:24px;margin-bottom:5px;">🖼️</div><span style="font-size:11px;">照片</span></div>
+                    <div onclick="triggerPlusAction('voice')" style="text-align:center;cursor:pointer;"><div style="background:#fff;border-radius:15px;padding:15px;font-size:24px;margin-bottom:5px;">🎤</div><span style="font-size:11px;">语音</span></div>
+                    <div onclick="triggerPlusAction('transfer')" style="text-align:center;cursor:pointer;"><div style="background:#fff;border-radius:15px;padding:15px;font-size:24px;margin-bottom:5px;">💸</div><span style="font-size:11px;">转账</span></div>
+                    <div onclick="triggerPlusAction('redpacket')" style="text-align:center;cursor:pointer;"><div style="background:#fff;border-radius:15px;padding:15px;font-size:24px;margin-bottom:5px;">🧧</div><span style="font-size:11px;">红包</span></div>
+                    <div onclick="triggerPlusAction('theater')" style="text-align:center;cursor:pointer;"><div style="background:#fff;border-radius:15px;padding:15px;font-size:24px;margin-bottom:5px;">🎬</div><span style="font-size:11px;">小剧场</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="app-contact-edit" class="phone-app-view" style="z-index: 170;">
+            <div class="app-header"><span style="color:#007aff; cursor:pointer;" onclick="closeApp('app-contact-edit')">⟨ 返回</span><span>角色设置</span><span style="color:#007aff; cursor:pointer;" onclick="saveContact()">保存</span></div>
+            <div class="app-body">
+                <input type="hidden" id="c-edit-id">
+                <label style="font-size: 12px; font-weight:bold;">🖼️ 角色头像</label>
+                <div style="display:flex; align-items:center; gap:15px; margin-bottom:15px;">
+                    <img id="c-edit-avatar-preview" src="" style="width:60px; height:60px; border-radius:10px; background:#ddd; object-fit:cover;">
+                    <button class="phone-btn" style="width:auto; margin:0; padding:8px 15px; background:#e5e5ea; color:#333;" onclick="document.getElementById('c-avatar-upload').click()">从相册更换</button>
+                    <input type="file" id="c-avatar-upload" style="display:none;" accept="image/*">
+                </div>
+                <label style="font-size: 12px; font-weight:bold;">📝 姓名</label>
+                <input type="text" id="c-edit-name" class="phone-input">
+                <label style="font-size: 12px; font-weight:bold;">🎭 角色设定</label>
+                <textarea id="c-edit-prompt" class="phone-input" rows="4"></textarea>
+                <div style="margin-top: 20px;">
+                    <button class="phone-btn" style="background:#ff9500; margin-bottom:10px;" onclick="toggleBlockContact()" id="btn-block-contact">拉黑该角色</button>
+                    <button class="phone-btn" style="background:#8e8e93; margin-bottom:10px;" onclick="clearChatHistory()">清空聊天记录</button>
+                    <button class="phone-btn" style="background:#ff3b30;" onclick="deleteContact()">彻底删除角色</button>
+                </div>
+            </div>
+        </div>
+        
+        <input type="file" id="p-camera-upload" style="display:none;" accept="image/*">
+    </div>
+</div>
+
+<script>
+    function switchView(id) { document.querySelectorAll('.view').forEach(el => el.classList.remove('active')); document.getElementById(id).classList.add('active'); if(id === 'view-home') renderHomeDashboard(); }
+    function showLoading(text) { document.getElementById('gl-text').innerText = text; document.getElementById('global-loading').style.display = 'flex'; }
+    function hideLoading() { document.getElementById('global-loading').style.display = 'none'; }
+    function applyDeviceSize() { let w = localStorage.getItem('devWidth') || '430px'; let h = localStorage.getItem('devHeight') || '100%'; document.getElementById('set-dev-width').value = w; document.getElementById('set-dev-height').value = h; const wrapper = document.getElementById('mobile-wrapper'); wrapper.style.maxWidth = w.includes('%') ? w : (parseInt(w) + 'px'); wrapper.style.height = h.includes('%') || h.includes('vh') ? h : (parseInt(h) + 'px'); }
+    
+    // 强制防掉格式提取JSON
+    function extractJSON(text) { 
+        let str = text.replace(/```json/gi, '').replace(/```/g, '').trim(); 
+        try { return JSON.parse(str); } catch(e) {} 
+        let match = str.match(/\[[\s\S]*\]/); 
+        if(match) { try { return JSON.parse(match[0]); } catch(e){} }
+        let objMatch = str.match(/\{[\s\S]*\}/); 
+        if(objMatch) { try { return JSON.parse(objMatch[0]); } catch(e){} }
+        throw new Error("模型未按格式返回数据，API解析失败"); 
+    }
+
+    function compressImage(file, maxWidth, callback) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                let width = img.width; let height = img.height;
+                if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                callback(dataUrl);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // 🗺️ 全新重构的地图系统数据 (带多区域细分与特殊样式)
+    const farmMapData = [
+        { title: "🏠 居住区 (生活圈)", zones: [
+            {name:"柔软被炉", icon:"🛏️", type:"normal"}, {name:"半开衣橱", icon:"🚪", type:"normal"}, {name:"厨房灶台", icon:"🍳", type:"normal"}
+        ]},
+        { title: "🌾 劳作区 (异变植物)", zones: [
+            {name:"种植大棚", icon:"🍅", type:"normal"}, {name:"废弃加工厂", icon:"🏭", type:"normal"}, {name:"幽暗仓库", icon:"📦", type:"normal"}
+        ]},
+        { title: "⚠️ 高危区 (特殊禁忌)", zones: [
+            {name:"冰冷检查台", icon:"🩺", type:"danger"}, {name:"地下禁闭室", icon:"🗝️", type:"danger"}, {name:"高压隔离笼", icon:"⛓️", type:"danger"}
+        ]}
+    ];
+
+    const defaultApps = [ { id: 'app-chat', name: 'M-Chat', icon: '💬', color: '#34c759', action: "openApp('app-chat')" }, { id: 'app-forum', name: '幸存者论坛', icon: '🌐', color: '#1da1f2', action: "openForumApp()" }, { id: 'app-shop', name: '狗东商城', icon: '🛒', color: '#ff3b30', action: "openShopApp()" }, { id: 'app-fanfic', name: '同人短篇', icon: '📚', color: '#5856d6', action: "openFanficApp()" }, { id: 'app-settings', name: '设置', icon: '⚙️', color: '#8e8e93', action: "openApp('app-settings')" } ];
+    const defaultDockApps = [{ id: 'dock-call', name: '电话', icon: '📞', color: '#34c759', action: "showToast('该功能暂未开放')" }, { id: 'dock-exit', name: '关机', icon: '⏏️', color: '#000', action: "exitPhoneOS()" }];
+
+    let customAppIcons = {}; let isAppEditMode = false; let currentUploadAppId = null;
+    let worldbooks = [];
+
+    window.onload = () => { 
+        applyDeviceSize(); 
+        let savedWordCount = localStorage.getItem('mainGameWordCount'); if(savedWordCount) document.getElementById('set-word-count').value = savedWordCount;
+        let savedIcons = localStorage.getItem('customAppIcons'); if (savedIcons) customAppIcons = JSON.parse(savedIcons);
+        let savedWallpaper = localStorage.getItem('phoneWallpaper'); if(savedWallpaper) document.getElementById('phone-desktop').style.backgroundImage = `url('${savedWallpaper}')`;
+
+        loadMainGameState(); 
+        
+        // 🌟 强行注入兽人世界观与疯牛病设定 (世界书预载)
+        if (!localStorage.getItem('gameWorldbooks')) {
+            worldbooks = [
+                { keyword: "异变牧场", content: "一个专门存放、隔离生病/异变兽人的现代社会农场。玩家是唯一的人类。", scope: "all" },
+                { keyword: "疯牛病雄性", content: "患有疯牛病的雄性牛兽人，极度偏执且失去理智。他们会强行把玩家禁锢，强制投喂自己的奶水，并以'检查身体'为由对玩家进行极其过分的侵犯与全方位检查。", scope: "all" }
+            ];
+            localStorage.setItem('gameWorldbooks', JSON.stringify(worldbooks));
+        } else {
+            loadWorldbooks();
+        }
+
+        const conf = localStorage.getItem('phoneConfig'); if (conf) pConfig = JSON.parse(conf);
+        const cont = localStorage.getItem('phoneContacts'); if (cont) pContacts = JSON.parse(cont); else pContacts = [{ id: Date.now().toString(), name: "神秘号码", prompt: "你是一个黑客。", thoughts: "终于连上了...", history: [] }];
+        
+        renderMapHTML(); renderPhoneDesktop(); initNpcEditUI(); 
+        initForumIdentities(); loadFanficHistory(); initFanficStyles();
+        
+        let savedShop = localStorage.getItem('shopItems');
+        if(savedShop) currentShopItems = JSON.parse(savedShop);
+        renderShopItems();
+
+        setTimeout(() => { document.getElementById('typewriter').style.opacity = 1; setTimeout(() => { if(!isGameStarted) openSettings(); else switchView('view-home'); }, 2000); }, 500); 
+    };
+
+    // 🗺️ 渲染全新地图
+    function renderMapHTML() { 
+        const container = document.getElementById('interactive-map-board'); 
+        // 保留网格背景
+        container.innerHTML = '<div class="map-bg-grid"></div>'; 
+        farmMapData.forEach(area => { 
+            let html = `<div class="map-zone"><div class="map-zone-title">${area.title}</div><div class="map-nodes-container">`; 
+            area.zones.forEach(z => { 
+                let extraClass = z.type === 'danger' ? 'danger' : '';
+                html += `<div class="map-node ${extraClass}" onclick="startExplore('${area.title}', '${z.name}')"><span class="map-node-icon">${z.icon}</span>${z.name}</div>`; 
+            }); 
+            html += `</div></div>`; container.innerHTML += html; 
+        }); 
+    }
+
+    let pConfig = { url: 'https://api.openai.com/v1', key: '', model: 'gpt-3.5-turbo', forumPostCount: 6, forumReplyCount: 5 };
+    let pContacts = []; let currentChatId = null; let myWallet = localStorage.getItem('myWallet') ? parseFloat(localStorage.getItem('myWallet')) : 1000;
+    
+    function renderPhoneDesktop() {
+        const desktopGrid = document.getElementById('desktop-apps-container'); const dockGrid = document.getElementById('dock-apps-container'); desktopGrid.innerHTML = ''; dockGrid.innerHTML = '';
+        const renderApp = (app, container) => { const hasCustomIcon = customAppIcons[app.id]; const bgStyle = hasCustomIcon ? `background-image: url('${hasCustomIcon}'); background-color: transparent;` : `background-color: ${app.color};`; const iconContent = hasCustomIcon ? '' : app.icon; const extraClass = hasCustomIcon ? 'has-img' : ''; const actionStr = app.action.replace(/'/g, "\\'"); container.innerHTML += `<div class="app-icon-wrap" onclick="handleAppClick(event, '${app.id}', '${actionStr}')"><div class="edit-badge">✏️</div><div class="app-icon ${extraClass}" style="${bgStyle}">${iconContent}</div><span class="app-name">${app.name}</span></div>`; };
+        defaultApps.forEach(app => renderApp(app, desktopGrid)); defaultDockApps.forEach(app => renderApp(app, dockGrid));
+        const phoneSys = document.getElementById('view-phone-os'); if (isAppEditMode) phoneSys.classList.add('edit-mode-active'); else phoneSys.classList.remove('edit-mode-active');
+    }
+
+    function toggleAppEditMode() { isAppEditMode = !isAppEditMode; renderPhoneDesktop(); if (isAppEditMode) showToast("已进入编辑模式，点击图标可换图"); }
+    function handleAppClick(event, appId, actionStr) { if (isAppEditMode) { event.preventDefault(); event.stopPropagation(); currentUploadAppId = appId; document.getElementById('icon-upload-input').click(); } else { eval(actionStr); } }
+    
+    document.getElementById('icon-upload-input').addEventListener('change', function(e) { const file = e.target.files[0]; if (!file) return; showToast("正在处理图标...", false); compressImage(file, 150, function(compressedData) { customAppIcons[currentUploadAppId] = compressedData; localStorage.setItem('customAppIcons', JSON.stringify(customAppIcons)); showToast("图标更换成功！"); renderPhoneDesktop(); }); e.target.value = ''; });
+    document.getElementById('wallpaper-upload').addEventListener('change', function(e) { const file = e.target.files[0]; if (!file) return; showToast("正在处理壁纸...", false); compressImage(file, 800, function(compressedData) { localStorage.setItem('phoneWallpaper', compressedData); document.getElementById('phone-desktop').style.backgroundImage = `url('${compressedData}')`; showToast("桌面壁纸更换成功！"); }); e.target.value = ''; });
+    function resetWallpaper() { localStorage.removeItem('phoneWallpaper'); document.getElementById('phone-desktop').style.backgroundImage = `url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop')`; showToast("已恢复系统默认壁纸"); }
+    function showToast(msg, isErr = false) { const t = document.getElementById('phone-toast'); t.innerText = msg; t.style.background = isErr ? 'rgba(255,59,48,0.95)' : 'rgba(52,199,89,0.95)'; t.style.display = 'block'; t.style.opacity = 1; setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.style.display = 'none', 300); }, 2000); }
+    function launchPhoneOS() { isAppEditMode = false; renderPhoneDesktop(); switchView('view-phone-os'); document.getElementById('phone-boot-screen').style.display = 'flex'; document.getElementById('phone-boot-screen').style.opacity = 1; document.getElementById('phone-desktop').style.display = 'none'; }
+    function enterPhoneDesktop() { document.getElementById('phone-boot-screen').style.opacity = 0; setTimeout(() => { document.getElementById('phone-boot-screen').style.display = 'none'; document.getElementById('phone-desktop').style.display = 'flex'; }, 500); }
+    function exitPhoneOS() { isAppEditMode = false; switchView('view-home'); }
+    
+    function openApp(id) { 
+        document.getElementById(id).style.display = 'flex'; 
+        if (id === 'app-chat') renderContacts(); 
+        if (id === 'app-settings') {
+            document.getElementById('p-set-url').value = pConfig.url || ''; 
+            document.getElementById('p-set-key').value = pConfig.key || '';
+            document.getElementById('p-set-model').value = pConfig.model || 'gpt-3.5-turbo';
+            document.getElementById('p-set-forum-post').value = pConfig.forumPostCount || 6;
+            document.getElementById('p-set-forum-reply').value = pConfig.forumReplyCount || 5;
+        }
+    }
+    function closeApp(id) { document.getElementById(id).style.display = 'none'; }
+
+    // 默认世界观设定
+    let userConfig = { url: '', key: '', model: 'gpt-3.5-turbo', isSimulated: true, mainWordCount: 200 };
+    let player = { name: "念念", desc: "纯种人类（没有兽耳兽尾）。但在这个没有人类的现代兽人世界，被当成残缺、重度残疾的雌性兽人豢养。" }; 
+    let npcs = [{ name: "赫连", desc: "统治者。", location: "卧室", moods: ["温柔"], affection: 40, illness: 60, estrus: 50 }];
+    let chatChannels = { main: [], study: [], map: [], solo: {}, item_play: {} };
+    let chatContext = []; let currentActiveNpcIndex = 0; let currentMode = "main"; let isGameStarted = false;
+
+    function saveMainGameState() { localStorage.setItem('mainGameStarted', isGameStarted ? 'yes' : ''); localStorage.setItem('mainChatChannels', JSON.stringify(chatChannels)); localStorage.setItem('mainNpcs', JSON.stringify(npcs)); localStorage.setItem('mainPlayer', JSON.stringify(player)); localStorage.setItem('mainUserConfig', JSON.stringify(userConfig)); }
+    function loadMainGameState() { if(localStorage.getItem('mainGameStarted')==='yes'){ isGameStarted=true; let sc=localStorage.getItem('mainChatChannels'); if(sc) chatChannels=JSON.parse(sc); let sn=localStorage.getItem('mainNpcs'); if(sn) npcs=JSON.parse(sn); let sp=localStorage.getItem('mainPlayer'); if(sp) player=JSON.parse(sp); let su=localStorage.getItem('mainUserConfig'); if(su) userConfig=JSON.parse(su); } }
+    function initNpcEditUI() { const container = document.getElementById('npc-edit-container'); container.innerHTML = ''; npcs.forEach(n => addNpcCardUI(n.name, n.location, n.desc, n.moods.join('，'))); }
+    function addNpcCardUI(name, loc, desc, moods) { const container = document.getElementById('npc-edit-container'); const card = document.createElement('div'); card.className = 'npc-cfg-card'; card.innerHTML = `<button class="btn-delete" onclick="this.parentElement.remove()">×</button><div style="display:flex; gap:10px;"><input type="text" class="npc-name" placeholder="姓名" value="${name}" style="flex:1;"><input type="text" class="npc-loc" placeholder="常驻地" value="${loc}" style="flex:1;"></div><textarea class="npc-desc" rows="2">${desc}</textarea><input type="text" class="npc-moods" value="${moods}">`; container.appendChild(card); }
+    
+    async function justTestAPI(type) { let urlId = type === 'main' ? 'set-url' : 'p-set-url'; let keyId = type === 'main' ? 'set-key' : 'p-set-key'; const url = document.getElementById(urlId).value.trim() || 'https://api.openai.com/v1'; const key = document.getElementById(keyId).value.trim(); if(!key) { if(type==='phone') showToast("❌ 请输入 API Key！", true); else alert("❌ 请输入 Key！"); return; } if(type==='main') document.getElementById('api-status').innerText = "状态：测试连接中..."; else showToast("⏳ 正在测试网络节点...", false); try { const res = await fetch(`${url.replace(/\/$/, '')}/models`, { method: 'GET', headers: { 'Authorization': `Bearer ${key}` } }); if(res.ok) { if(type==='main') { document.getElementById('api-status').innerText = "状态：✅ 连接成功！"; alert("✅ 节点连接成功！"); } else showToast("✅ 节点连接成功！"); } else { const err = await res.json().catch(()=>({})); if(type==='main') { document.getElementById('api-status').innerText = `状态：❌ 失败`; alert(`❌ 失败：HTTP ${res.status}\n${err.error?.message||''}`); } else showToast(`❌ 失败: HTTP ${res.status}`, true); } } catch (err) { if(type==='main') { document.getElementById('api-status').innerText = "状态：❌ 网络异常"; alert(`❌ 失败：跨域拦截或地址错误`); } else showToast(`❌ 失败: 网络/跨域拦截异常`, true); } }
+    
+    async function justFetchModels(type) { 
+        let urlId = type === 'main' ? 'set-url' : 'p-set-url'; let keyId = type === 'main' ? 'set-key' : 'p-set-key'; let listId = type === 'main' ? 'set-model-select' : 'p-model-select'; let inputId = type === 'main' ? 'set-model' : 'p-set-model'; 
+        const url = document.getElementById(urlId).value.trim() || 'https://api.openai.com/v1'; const key = document.getElementById(keyId).value.trim(); 
+        const selectBox = document.getElementById(listId); const inputField = document.getElementById(inputId); 
+        if(!key) { if(type==='phone') showToast("❌ 请输入 API Key！", true); else alert("请输入Key才能拉取"); return; } 
+        if(type==='phone') showToast("🔄 正在拉取引擎...", false); 
+        try { 
+            const res = await fetch(`${url.replace(/\/$/, '')}/models`, { method: 'GET', headers: { 'Authorization': `Bearer ${key}` } }); 
+            if(res.ok) { 
+                const data = await res.json(); selectBox.innerHTML = ''; 
+                if(data.data && data.data.length > 0) { 
+                    data.data.forEach(m => selectBox.innerHTML += `<option value="${m.id}">${m.id}</option>`); 
+                    inputField.value = data.data[0].id; 
+                } 
+                if(type==='main') { userConfig.isSimulated = false; alert("📥 拉取模型成功！请在左侧下拉框选择"); } else showToast("📥 拉取成功！请在左侧下拉框选择"); 
+            } else { if(type==='phone') showToast(`❌ 拉取失败: ${res.status}`, true); else alert(`拉取失败 HTTP ${res.status}`); } 
+        } catch (err) { if(type==='main') { userConfig.isSimulated = true; alert(`❌ 失败：网络或跨域拦截`); } if(type==='phone') showToast(`❌ 网络/跨域异常`, true); } 
+    }
+
+    function openSettings() { document.getElementById('set-name').value = player.name; document.getElementById('set-desc').value = player.desc; document.getElementById('set-url').value = userConfig.url; document.getElementById('set-key').value = userConfig.key; document.getElementById('set-model').value = userConfig.model || 'gpt-3.5-turbo'; initNpcEditUI(); switchView('view-settings'); }
+    function cancelSettings() { if(!isGameStarted) alert("初次必须保存！"); else switchView('view-home'); }
+    function saveSettings() { userConfig.url = document.getElementById('set-url').value.trim() || 'https://api.openai.com/v1'; userConfig.key = document.getElementById('set-key').value.trim(); userConfig.model = document.getElementById('set-model').value.trim() || 'gpt-3.5-turbo'; if(!userConfig.key) userConfig.isSimulated = true; userConfig.mainWordCount = document.getElementById('set-word-count').value || 200; localStorage.setItem('mainGameWordCount', userConfig.mainWordCount); let dw = document.getElementById('set-dev-width').value.trim() || '430px'; let dh = document.getElementById('set-dev-height').value.trim() || '100%'; localStorage.setItem('devWidth', dw); localStorage.setItem('devHeight', dh); applyDeviceSize(); player.name = document.getElementById('set-name').value.trim(); player.desc = document.getElementById('set-desc').value.trim(); npcs = []; document.querySelectorAll('.npc-cfg-card').forEach(card => { let nName = card.querySelector('.npc-name').value.trim(); if(nName) { let moodsArr = card.querySelector('.npc-moods').value.split(/[,，]/).map(s=>s.trim()).filter(s=>s); if(moodsArr.length===0) moodsArr=["情绪波动"]; npcs.push({ name: nName, location: card.querySelector('.npc-loc').value.trim()||"未知", desc: card.querySelector('.npc-desc').value.trim(), moods: moodsArr, affection: 30, illness: 50, estrus: 50 }); } }); alert(`💾 保存成功！`); isGameStarted = true; saveMainGameState(); renderForumIdentities(); if(chatChannels.main.length === 0) enterMainStory(true); else switchView('view-home'); }
+
+    function loadWorldbooks() { const stored = localStorage.getItem('gameWorldbooks'); if (stored) worldbooks = JSON.parse(stored); }
+    function openWorldbookView() { const container = document.getElementById('wb-list-container'); container.innerHTML = ''; if(worldbooks.length === 0) addWbUI('', '', 'all'); else worldbooks.forEach(wb => addWbUI(wb.keyword, wb.content, wb.scope)); switchView('view-worldbook'); }
+    function addWbUI(keyword, content, scope) { const container = document.getElementById('wb-list-container'); const card = document.createElement('div'); card.className = 'npc-cfg-card'; card.innerHTML = `<button class="btn-delete" onclick="this.parentElement.remove()">×</button><div style="display:flex; gap:10px; margin-bottom: 8px;"><input type="text" class="wb-key" value="${keyword}" style="flex:1;"><select class="wb-scope" style="flex:1;"><option value="all" ${scope==='all'?'selected':''}>🌐 全局</option><option value="main" ${scope==='main'?'selected':''}>📖 主线</option><option value="forum" ${scope==='forum'?'selected':''}>📱 论坛</option><option value="fanfic" ${scope==='fanfic'?'selected':''}>📚 同人文</option><option value="map" ${scope==='map'?'selected':''}>🗺️ 地图探索</option></select></div><textarea class="wb-content" rows="3">${content}</textarea>`; container.appendChild(card); }
+    function saveWorldbook() { worldbooks = []; document.querySelectorAll('#wb-list-container .npc-cfg-card').forEach(card => { let key = card.querySelector('.wb-key').value.trim(); let content = card.querySelector('.wb-content').value.trim(); let scope = card.querySelector('.wb-scope').value; if(key && content) worldbooks.push({ keyword: key, content: content, scope: scope }); }); localStorage.setItem('gameWorldbooks', JSON.stringify(worldbooks)); alert("💾 保存成功！"); }
+
+    function buildSystemPrompt(customWc = null) { let npcString = npcs.map(n => `- 【${n.name}】: ${n.desc}`).join('\n'); let wbString = worldbooks.filter(wb => wb.scope === 'all' || wb.scope === currentMode).map(wb => `- ${wb.keyword}: ${wb.content}`).join('\n'); let wc = customWc || userConfig.mainWordCount; return `你是一个高自由度的文字冒险引擎。\n【玩家设定】：${player.name}，${player.desc}。\n【角色】：\n${npcString}\n【设定】：\n${wbString}\n【极度重要警告】：绝对不准窜台！玩家的唯一名字是【${player.name}】，绝对不可以让玩家以NPC的外号或名字自称。严格区分玩家与NPC！\n【指令】：保持高能拉扯风。约${wc}字。结尾必须给出2-3个以【选项】开头的行动选择。`; }
+    
+    function renderHomeDashboard() { const list = document.getElementById('home-npc-list'); list.innerHTML = ''; npcs.forEach((n, idx) => { list.innerHTML += `<div class="npc-list-item" onclick="openNpcDetail(${idx})"><div><b>${n.name}</b><br><small>📍 ${n.location}</small></div><div style="color:var(--love-pink); font-weight:bold;">❤ ${n.affection}</div></div>`; }); }
+    async function generateNpcViaAPI() { if(userConfig.isSimulated) { alert("配置API后即可生成"); return; } showLoading("孕育新灵魂中..."); try { const prompt = `生成一个危险废土NPC。返回JSON数组：[{"name":"名字", "desc":"外貌性格描述", "location":"常驻地", "moods":["隐秘暴躁"]}]`; const res = await fetch(`${userConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userConfig.key}` }, body: JSON.stringify({ model: userConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.9 }) }); const data = await res.json(); const newNpc = extractJSON(data.choices[0].message.content)[0]; newNpc.affection = 20; newNpc.illness = 60; newNpc.estrus = 60; npcs.push(newNpc); saveMainGameState(); renderHomeDashboard(); alert("🎉 成功捕获新角色！"); } catch(e) { alert("❌ 生成失败"); } finally { hideLoading(); } }
+    function openNpcEditModal() { const n = npcs[currentActiveNpcIndex]; document.getElementById('quick-edit-name').value = n.name; document.getElementById('quick-edit-loc').value = n.location; document.getElementById('quick-edit-desc').value = n.desc; document.getElementById('quick-edit-moods').value = n.moods.join('，'); document.getElementById('modal-npc-edit').style.display = 'flex'; }
+    function closeNpcEditModal() { document.getElementById('modal-npc-edit').style.display = 'none'; }
+    function saveNpcEditModal() { let n = npcs[currentActiveNpcIndex]; n.name = document.getElementById('quick-edit-name').value.trim(); n.location = document.getElementById('quick-edit-loc').value.trim(); n.desc = document.getElementById('quick-edit-desc').value.trim(); n.moods = document.getElementById('quick-edit-moods').value.split('，'); saveMainGameState(); closeNpcEditModal(); openNpcDetail(currentActiveNpcIndex); }
+    function openNpcDetail(idx) { currentActiveNpcIndex = idx; const n = npcs[idx]; document.getElementById('detail-avatar').innerText = n.name.charAt(0); document.getElementById('detail-name').innerText = n.name; document.getElementById('detail-desc').innerText = n.desc; switchView('view-npc-detail'); }
+    function renderCurrentChannel() { const log = document.getElementById('chat-history'); const loading = document.getElementById('api-loading'); log.innerHTML = ''; log.appendChild(loading); chatContext.forEach((msg, index) => { let div = document.createElement('div'); if(msg.role === 'user') { div.className = `msg msg-user`; div.innerHTML = `*${msg.content}*`; log.insertBefore(div, loading); } else if(msg.role === 'assistant') { div.className = `msg msg-npc`; let cleanContent = msg.content.replace(/(?:【选项】|\[选项\]|选项[:：]).*/g, '').trim(); div.innerHTML = cleanContent.replace(/\n/g, '<br>'); log.insertBefore(div, loading); } else if(msg.role === 'sys_ui') { div.className = `msg msg-sys`; div.innerHTML = msg.content; log.insertBefore(div, loading); } }); log.scrollTop = log.scrollHeight; const optArea = document.getElementById('dynamic-options'); optArea.innerHTML = ''; if(chatContext.length > 0 && chatContext[chatContext.length-1].role === 'assistant') { let match; const regex = /(?:【选项】|\[选项\]|选项[:：]?)\s*(?:[0-9]+[\.、])?\s*(.+)/g; while ((match = regex.exec(chatContext[chatContext.length-1].content)) !== null) { let btnText = match[1].trim(); if(btnText) { let btn = document.createElement('button'); btn.className = 'opt-btn'; btn.innerText = btnText; btn.onclick = () => sendMsg(btnText); optArea.appendChild(btn); } } } }
+    function enterMainStory(first = false) { currentMode = "main"; document.getElementById('chat-title').innerText = `📍 主线剧情`; chatContext = chatChannels.main; if (chatContext.length === 0) { chatContext.push({ role: "system", content: buildSystemPrompt() }); if(first) chatContext.push({ role: "assistant", content: `门被推开了...\n\n【选项】惊恐后缩\n【选项】假装昏睡` }); } saveMainGameState(); switchView('view-chat'); renderCurrentChannel(); }
+    
+    // 🗺️ 触发地图探索 (带随机角色碰撞)
+    function startExplore(loc, sub) { 
+        currentMode = "map"; chatContext = chatChannels.map; 
+        
+        let encounterText = "";
+        // 50%概率撞见已有羁绊角色
+        if(Math.random() > 0.5 && npcs.length > 0) {
+            let randomNpc = npcs[Math.floor(Math.random() * npcs.length)];
+            encounterText = `你在这里意外撞见了【${randomNpc.name}】。`;
+        } else {
+            encounterText = "这里暂时似乎只有你一个人，但空气中弥漫着危险的味道。";
+        }
+        
+        chatContext.push(
+            { role: "system", content: buildSystemPrompt() }, 
+            { role: "sys_ui", content: `--- 探索区域：${loc} - ${sub} ---` }, 
+            { role: "user", content: `我来到了【${loc}】的【${sub}】。${encounterText} 看看会发生什么，请给出互动选项。` }
+        ); 
+        saveMainGameState(); switchView('view-chat'); renderCurrentChannel(); fetchResponse(true); 
+    }
+    
+    function startSoloEvent() { currentMode = "solo"; const n = npcs[currentActiveNpcIndex]; if (!chatChannels.solo[n.name]) chatChannels.solo[n.name] = []; chatContext = chatChannels.solo[n.name]; chatContext.push({ role: "system", content: buildSystemPrompt() }, { role: "sys_ui", content: `--- 靠近 ${n.name} ---` }, { role: "user", content: `我主动靠近了【${n.name}】找他独处。请描写他的危险反应并给选项。` }); saveMainGameState(); switchView('view-chat'); renderCurrentChannel(); fetchResponse(true); }
+    
+    // 💬 秒回馈机制修复发送卡顿
+    function sendMsg(text = null) { 
+        const val = text || document.getElementById('chat-input').value.trim(); 
+        if(!val) return; 
+        document.getElementById('dynamic-options').innerHTML = ''; 
+        document.getElementById('chat-input').value = ''; 
+        
+        chatContext.push({ role: "user", content: val }); 
+        saveMainGameState(); 
+        renderCurrentChannel(); // 立刻渲染用户自己的话上屏
+        
+        fetchResponse(); // 异步请求
+    }
+    
+    let isApiGenerating = false;
+    async function fetchResponse() { 
+        if(isApiGenerating) return; 
+        isApiGenerating = true; 
+        const btn = document.getElementById('send-btn'); 
+        const loading = document.getElementById('api-loading'); 
+        btn.disabled = true; loading.style.display = 'block'; 
+        
+        if(userConfig.isSimulated) { setTimeout(() => { chatContext.push({ role: "assistant", content: `（本地模拟）“你...”\n\n【选项】闭眼\n【选项】挣扎` }); saveMainGameState(); renderCurrentChannel(); loading.style.display = 'none'; btn.disabled = false; isApiGenerating = false; }, 1000); return; } 
+        try { 
+            let clean = chatContext.filter(m => m.role !== 'sys_ui'); 
+            const res = await fetch(`${userConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userConfig.key}` }, body: JSON.stringify({ model: userConfig.model, messages: clean, temperature: 0.85 }) }); 
+            const data = await res.json(); chatContext.push({ role: "assistant", content: data.choices[0].message.content }); saveMainGameState(); renderCurrentChannel(); 
+        } catch (err) { 
+            chatContext.push({ role: "sys_ui", content: "网络异常或请求被阻断。" }); renderCurrentChannel(); 
+        } finally { 
+            loading.style.display = 'none'; btn.disabled = false; isApiGenerating = false; 
+        } 
+    }
+
+    let generatedItems = []; let selectedItemIndexes = [];
+    function openItemGamePrep() { selectedItemIndexes = []; const sel = document.getElementById('item-npc-select'); sel.innerHTML = ''; npcs.forEach((n, i) => sel.innerHTML += `<option value="${i}">${n.name}</option>`); document.getElementById('item-result-area').style.display = 'none'; document.getElementById('btn-start-item-play').style.display = 'none'; document.getElementById('modal-item-game').style.display = 'flex'; }
+    async function drawBlackMarketItem() { if(userConfig.isSimulated) { generatedItems = [{name:"隐秘禁锢环", desc:"一旦戴上就会带来极度强烈的依赖感"},{name:"吐真药剂", desc:"会不自觉说出羞耻真心话"},{name:"感官放大器", desc:"所有感知被放大十倍"}]; renderDrawnItems(); return; } showLoading("探索隐秘深处..."); try { const prompt = `生成3个废土世界中的隐秘特殊道具。严格返回纯JSON数组：[{"name":"名字","desc":"隐晦而危险的用法说明"}]`; const res = await fetch(`${userConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${userConfig.key}` }, body: JSON.stringify({ model: userConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.9 }) }); const data = await res.json(); generatedItems = extractJSON(data.choices[0].message.content); renderDrawnItems(); } catch(err) { alert("获取失败"); } finally { hideLoading(); } }
+    function renderDrawnItems() { const c = document.getElementById('item-list-container'); c.innerHTML = ''; generatedItems.forEach((item, i) => { let div = document.createElement('div'); div.className = 'bm-item-card'; div.innerHTML = `<b>${item.name}</b><br><small>${item.desc}</small>`; div.onclick = () => selectDrawnItem(i); c.appendChild(div); }); document.getElementById('item-result-area').style.display = 'block'; }
+    function selectDrawnItem(idx) { let pos = selectedItemIndexes.indexOf(idx); if (pos > -1) selectedItemIndexes.splice(pos, 1); else selectedItemIndexes.push(idx); document.querySelectorAll('.bm-item-card').forEach((c, i) => { c.classList.toggle('selected', selectedItemIndexes.includes(i)); }); document.getElementById('btn-start-item-play').style.display = selectedItemIndexes.length > 0 ? 'block' : 'none'; }
+    function enterItemGame() { const selectedItemsNames = selectedItemIndexes.map(i => generatedItems[i].name).join('、'); const roleText = document.getElementById('item-role-select').options[document.getElementById('item-role-select').selectedIndex].text; const customWc = document.getElementById('item-wc-input').value || 800; const npc = npcs[document.getElementById('item-npc-select').value]; currentMode = "item_play"; if(!chatChannels.item_play[npc.name]) chatChannels.item_play[npc.name] = []; chatContext = chatChannels.item_play[npc.name]; chatContext.push({ role: "system", content: buildSystemPrompt(customWc) + `\n极度重要：当前使用道具【${selectedItemsNames}】。玩家设定身份：【${roleText}】。描写隐晦高能张力，字数${customWc}左右。结尾给【选项】。` }, { role: "sys_ui", content: `--- 准备好了 ${selectedItemsNames} (${roleText}) ---` }, { role: "user", content: `我拿出了${selectedItemsNames}，我是${roleText}，准备对你产生互动...` }); saveMainGameState(); document.getElementById('modal-item-game').style.display = 'none'; switchView('view-chat'); renderCurrentChannel(); fetchResponse(); }
+
+    function savePhoneSettings() { 
+        pConfig.url = document.getElementById('p-set-url').value.trim() || 'https://api.openai.com/v1'; 
+        pConfig.key = document.getElementById('p-set-key').value.trim(); 
+        pConfig.model = document.getElementById('p-set-model').value.trim() || 'gpt-3.5-turbo'; 
+        pConfig.forumPostCount = parseInt(document.getElementById('p-set-forum-post').value) || 6;
+        pConfig.forumReplyCount = parseInt(document.getElementById('p-set-forum-reply').value) || 5;
+        localStorage.setItem('phoneConfig', JSON.stringify(pConfig)); 
+        showToast("💾 设定已保存"); 
+    }
+    
+    // ==========================================
+    // 🌟 M-Chat 微信：全新活人感连发逻辑与秒回馈
+    // ==========================================
+    function getAvatarSrc(c) { return c.avatar ? c.avatar : `https://api.dicebear.com/7.x/notionists/svg?seed=${c.name}`; }
+    
+    function getOrCreateContact(npcName) { let c = pContacts.find(x => x.name === npcName); if(!c) { let n = npcs.find(x => x.name === npcName); c = { id: Date.now().toString() + Math.random(), name: npcName, prompt: n ? n.desc : '神秘角色', history: [], avatar: null }; pContacts.push(c); localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); renderContacts(); } return c; }
+
+    function renderContacts() { const list = document.getElementById('p-contact-list'); list.innerHTML = ''; pContacts.forEach(c => { let blockStyle = c.isBlocked ? 'blocked' : ''; let lastMsgText = c.history.length > 0 ? c.history[c.history.length-1].content.substring(0,15) : '聊天...'; if (c.history.length > 0) { let lastType = c.history[c.history.length-1].type; if(lastType==='voice') lastMsgText = '[语音]'; if(lastType==='image'||lastType==='photo_text') lastMsgText = '[图片]'; if(lastType==='transfer') lastMsgText = '[转账]'; if(lastType==='redpacket') lastMsgText = '[红包]'; if(lastType==='link') lastMsgText = '[商品链接]'; } list.innerHTML += `<div class="contact-item ${blockStyle}" onclick="openChatRoom('${c.id}')"><img src="${getAvatarSrc(c)}" class="contact-avatar" style="width:45px;height:45px;border-radius:50%;object-fit:cover;background:#e0e0e0;"><div><b>${c.name}</b> ${c.isBlocked?'<span style="color:red;font-size:10px;">(已拉黑)</span>':''}<br><small style="color:#666;font-size:12px;">${lastMsgText}</small></div></div>`; }); }
+    function openChatRoom(id) { currentChatId = id; const c = pContacts.find(x => x.id === id); document.getElementById('p-room-name').innerText = c.name + (c.isBlocked?" (拉黑)":""); document.getElementById('p-plus-panel').style.display = 'none'; renderPhoneHistory(); openApp('app-chat-room'); }
+    
+    function renderPhoneHistory() { 
+        const c = pContacts.find(x => x.id === currentChatId); const log = document.getElementById('p-chat-history'); log.innerHTML = ''; 
+        c.history.forEach((msg, idx) => { 
+            let msgType = msg.type || 'text'; let contentHTML = msg.content; let extraClass = ''; 
+            if (msgType === 'voice') { let secs = Math.max(1, Math.floor(msg.content.length / 3)); contentHTML = `<span class="wave">(((</span> ${secs}"`; extraClass = 'msg-type-voice'; } 
+            else if (msgType === 'image') { contentHTML = `<div class="msg-type-image"><img src="${msg.url}"><br><small>${msg.textDesc||''}</small></div>`; } 
+            else if (msgType === 'photo_text') { contentHTML = `<div class="msg-type-image" style="background:#eee;padding:20px;text-align:center;color:#666;">[图片]<br><b>${msg.content}</b></div>`; } 
+            else if (msgType === 'transfer') { contentHTML = `<div class="msg-type-redpacket">💸 微信转账<br><b style="font-size:20px;">¥${msg.amount}</b><br><small>${msg.content}</small></div>`; } 
+            else if (msgType === 'redpacket') { contentHTML = `<div class="msg-type-redpacket" style="background:#f0544d !important;">🧧 微信红包<br><b style="font-size:16px;">${msg.content}</b></div>`; } 
+            else if (msgType === 'theater') { contentHTML = `<div class="msg-type-theater">🎬 小剧场接入：<br>${msg.content}</div>`; }
+            else if (msgType === 'link') { contentHTML = `<div class="msg-type-link"><span style="font-size:12px;color:#f02b2b;">JD 狗东商城</span><b>${msg.itemName}</b><span style="color:#f02b2b;font-weight:bold;">¥${msg.amount}</span><small style="color:#666;">${msg.content}</small></div>`; }
+
+            if (msg.role === 'user') { log.innerHTML += `<div style="display:flex; justify-content:flex-end; margin-bottom:15px;"><div class="p-msg p-msg-user ${extraClass}">${contentHTML}</div></div>`; } 
+            else if (msg.role === 'assistant') { log.innerHTML += `<div class="p-msg-npc-container" style="margin-bottom:15px;"><img src="${getAvatarSrc(c)}"><div class="p-msg p-msg-npc ${extraClass}">${contentHTML}</div></div>`; } 
+        }); 
+        log.scrollTop = log.scrollHeight; 
+    }
+    
+    function togglePlusPanel() { const panel = document.getElementById('p-plus-panel'); panel.style.display = panel.style.display === 'none' ? 'grid' : 'none'; document.getElementById('p-chat-history').scrollTop = document.getElementById('p-chat-history').scrollHeight; }
+    function triggerPlusAction(action) { document.getElementById('p-plus-panel').style.display = 'none'; const c = pContacts.find(x => x.id === currentChatId); if (c.isBlocked) { showToast("已拉黑，无法互动", true); return; } if (action === 'camera') { document.getElementById('p-camera-upload').click(); } else if (action === 'photo') { let desc = prompt("请输入你想发送的照片画面描述："); if(desc) sendPhoneMsgExt('photo_text', desc); } else if (action === 'voice') { let text = prompt("你想通过语音对TA说什么？"); if(text) sendPhoneMsgExt('voice', text); } else if (action === 'transfer') { let amt = parseFloat(prompt("输入转账金额：")); if(amt && amt > 0) { if(myWallet >= amt) { myWallet -= amt; localStorage.setItem('myWallet', myWallet); sendPhoneMsgExt('transfer', `转账给你`, amt); } else showToast("钱包余额不足！", true); } } else if (action === 'redpacket') { let amt = parseFloat(prompt("输入红包金额：")); let text = prompt("红包备注(选填)：") || "恭喜发财"; if(amt && amt > 0) { if(myWallet >= amt) { myWallet -= amt; localStorage.setItem('myWallet', myWallet); sendPhoneMsgExt('redpacket', text, amt); } else showToast("钱包余额不足！", true); } } else if (action === 'theater') { let desc = prompt("输入小剧场设定（如：你现在被绑在椅子上）："); if(desc) sendPhoneMsgExt('theater', desc); } }
+    document.getElementById('p-camera-upload').addEventListener('change', function(e) { const file = e.target.files[0]; if (!file) return; showToast("处理图片中...", false); compressImage(file, 400, function(compressedData) { let desc = prompt("给这张图加一句描述（发给TA看的）：") || "图片"; sendPhoneMsgExt('image', desc, null, compressedData); }); e.target.value = ''; });
+    
+    // 💬 秒回馈微信发送
+    async function sendPhoneMsgExt(type, textDesc, amt=0, imgUrl="", extraData=null) { 
+        const c = pContacts.find(x => x.id === currentChatId); 
+        let newMsg = { role: 'user', type: type, content: textDesc }; 
+        if (type === 'transfer' || type === 'redpacket' || type === 'link') newMsg.amount = amt; 
+        if (type === 'image') { newMsg.url = imgUrl; newMsg.textDesc = textDesc; } 
+        if (type === 'link' && extraData) { newMsg.itemName = extraData.itemName; } 
+        c.history.push(newMsg); 
+        renderPhoneHistory(); // 立刻上屏
+        localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); 
+        await triggerPhoneAPI(c); 
+    }
+    
+    async function sendPhoneMsg() { 
+        const input = document.getElementById('p-chat-input'); 
+        const btn = document.getElementById('btn-phone-send');
+        const text = input.value.trim(); 
+        if (!text) return; 
+        const c = pContacts.find(x => x.id === currentChatId); 
+        if(c.isBlocked) { showToast("已拉黑该角色，无法发送", true); return; } 
+        
+        input.value = ''; // 立刻清空输入框
+        document.getElementById('p-plus-panel').style.display = 'none'; 
+        
+        c.history.push({ role: 'user', type: 'text', content: text }); 
+        renderPhoneHistory(); // 立刻让玩家的话上屏
+        
+        btn.disabled = true; // 锁定按钮防连点
+        localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); 
+        await triggerPhoneAPI(c); 
+        btn.disabled = false;
+    }
+    
+    // 🌟 核心：活人连发聊天逻辑 (防掉JSON格式升级)
+    async function triggerPhoneAPI(c, customSystemAdd = "") { 
+        if(isApiGenerating) return; isApiGenerating = true; 
+        const log = document.getElementById('p-chat-history'); 
+        
+        try { 
+            if (!pConfig.key) throw new Error("NoKey"); 
+            
+            // 严苛约束：包在一个JSON对象中以防格式掉落
+            let sys = `你是${c.name}。${c.prompt}。
+【绝对强制规则】：
+1. 像真正的现代活人一样聊微信，绝对禁止长篇大论，禁止使用浮夸小说语气（严禁说类似"女人，你成功引起了我的注意"之类的话）。
+2. 必须贴合你的人设性格去回答。如果不想理人就发个标点或短句。
+3. 【极其重要】：你每次说话必须拆分成 1 到 3 条短消息。每条短消息的字数【绝对不能超过 15 个字】！
+4. 如果想给钱或者收到链接想付钱，必须单独做一条消息，结尾写【转账：金额】（例如："拿去买【转账：500】"）。${customSystemAdd}
+5. 【最重要】：你必须严格返回一个纯粹的JSON对象，键名为 reply，值为数组！
+举个例子：{"reply": ["干嘛", "怎么突然发这个", "拿去花【转账：500】"]}`; 
+            
+            let mappedHistory = c.history.map(m => { 
+                let txt = m.content; 
+                if(m.type==='voice') txt = `[发送了一段语音：${m.content}]`; 
+                if(m.type==='image') txt = `[发送了一张图，描述是：${m.textDesc}]`; 
+                if(m.type==='photo_text') txt = `[发了一张照片，画面是：${m.content}]`; 
+                if(m.type==='transfer') txt = `[向你发起转账，金额：¥${m.amount}]`; 
+                if(m.type==='redpacket') txt = `[发了一个红包，金额：¥${m.amount}，备注：${m.content}]`; 
+                if(m.type==='theater') txt = `[系统强制剧场设定：${m.content}]`; 
+                if(m.type==='link') txt = `[向你发送了狗东商城的商品链接] 商品：${m.itemName}，价格：¥${m.amount}，描述：${m.content}`;
+                return { role: m.role, content: txt }; 
+            }); 
+            
+            const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:'system', content:sys}, ...mappedHistory], temperature: 0.8 }) }); 
+            const data = await res.json(); 
+            let rawReply = data.choices[0].message.content.trim(); 
+            
+            // 🌟 强效解析，防止API抽风发其他文本
+            let msgArray = [];
+            try { 
+                let parsedObj = extractJSON(rawReply); 
+                msgArray = parsedObj.reply || parsedObj; // 兼容 {"reply": []} 或者直接 []
+                if(!Array.isArray(msgArray)) msgArray = [msgArray.toString()];
+            } catch(e) { 
+                // 终极安全降级：直接按句号或换行切分
+                msgArray = rawReply.replace(/```json|```|\{"reply":|\[|\]|\}/gi, '').split(/[\n"。]+/).filter(s=>s.trim()); 
+                if(msgArray.length === 0) msgArray = [rawReply];
+            }
+
+            // 模拟真实打字连发
+            for(let i = 0; i < msgArray.length; i++) {
+                let msgText = typeof msgArray[i] === 'string' ? msgArray[i] : JSON.stringify(msgArray[i]);
+                msgText = msgText.replace(/["\\]/g, '').trim(); // 去掉AI有时会带的引号
+                if(!msgText) continue;
+
+                // 显示正在输入...
+                const loadingId = "loading-" + Date.now() + i;
+                log.innerHTML += `<div class="p-msg-npc-container" id="${loadingId}" style="margin-bottom:15px;"><img src="${getAvatarSrc(c)}"><div class="p-msg p-msg-npc">对方正在输入...</div></div>`; 
+                log.scrollTop = log.scrollHeight;
+                
+                // 停顿 1 秒模拟打字
+                await new Promise(r => setTimeout(r, 1000));
+                document.getElementById(loadingId)?.remove();
+
+                // 检查红包转账逻辑
+                let rpMatch = msgText.match(/【(红包|转账)[：:](\d+(\.\d+)?)】/); 
+                if (rpMatch) { 
+                    let typeStr = rpMatch[1]; let amt = parseFloat(rpMatch[2]); 
+                    let cleanText = msgText.replace(rpMatch[0], '').trim(); 
+                    if(cleanText) c.history.push({ role: 'assistant', type: 'text', content: cleanText }); 
+                    c.history.push({ role: 'assistant', type: typeStr==='红包'?'redpacket':'transfer', amount: amt, content: '收到'+typeStr }); 
+                    myWallet += amt; localStorage.setItem('myWallet', myWallet); showToast(`收到 ${typeStr} ¥${amt}`); 
+                } else { 
+                    c.history.push({ role: 'assistant', type: 'text', content: msgText }); 
+                } 
+                renderPhoneHistory();
+            }
+
+        } catch (err) { 
+            c.history.push({ role: 'assistant', type: 'text', content: "（信号丢失）" }); 
+            renderPhoneHistory();
+        } 
+        
+        localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); isApiGenerating = false; 
+    }
+    
+    function openContactEditorFromChat() { openContactEditor(currentChatId); }
+    function openContactEditor(id) { cAvatarData = null; const c = id ? pContacts.find(x => x.id === id) : pContacts.find(x => x.id === currentChatId); if(c) { document.getElementById('c-edit-id').value = c.id; document.getElementById('c-edit-name').value = c.name; document.getElementById('c-edit-prompt').value = c.prompt; document.getElementById('c-edit-avatar-preview').src = getAvatarSrc(c); document.getElementById('btn-block-contact').innerText = c.isBlocked ? "取消拉黑" : "拉黑该角色"; document.getElementById('btn-block-contact').style.background = c.isBlocked ? "#34c759" : "#ff9500"; } openApp('app-contact-edit'); }
+    document.getElementById('c-avatar-upload').addEventListener('change', function(e) { const file = e.target.files[0]; if (!file) return; showToast("处理头像中...", false); compressImage(file, 200, function(compressedData) { cAvatarData = compressedData; document.getElementById('c-edit-avatar-preview').src = cAvatarData; showToast("头像读取成功", false); }); e.target.value = ''; });
+    function saveContact() { const id = document.getElementById('c-edit-id').value; const name = document.getElementById('c-edit-name').value || '未命名'; const prompt = document.getElementById('c-edit-prompt').value; if(id) { const c = pContacts.find(x => x.id === id); c.name = name; c.prompt = prompt; if(cAvatarData) c.avatar = cAvatarData; } else { pContacts.push({ id: Date.now().toString(), name, prompt, history: [], avatar: cAvatarData }); } localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); renderContacts(); if(document.getElementById('app-chat-room').style.display === 'flex') { document.getElementById('p-room-name').innerText = name; renderPhoneHistory(); } closeApp('app-contact-edit'); showToast("保存成功"); }
+    function toggleBlockContact() { const id = document.getElementById('c-edit-id').value; const c = pContacts.find(x => x.id === id); if(c) { c.isBlocked = !c.isBlocked; localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); showToast(c.isBlocked ? "已拉黑" : "已解除拉黑"); renderContacts(); closeApp('app-contact-edit'); closeApp('app-chat-room'); } }
+    function clearChatHistory() { if(confirm("确定要清空与TA的聊天记录吗？")) { const id = document.getElementById('c-edit-id').value; const c = pContacts.find(x => x.id === id); if(c) { c.history = []; localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); showToast("记录已清空"); renderContacts(); closeApp('app-contact-edit'); closeApp('app-chat-room'); } } }
+    function deleteContact() { if(confirm("警告：彻底删除角色后将无法找回！确定吗？")) { const id = document.getElementById('c-edit-id').value; pContacts = pContacts.filter(x => x.id !== id); localStorage.setItem('phoneContacts', JSON.stringify(pContacts)); showToast("已删除角色"); renderContacts(); closeApp('app-contact-edit'); closeApp('app-chat-room'); } }
+    
+    // 狗东商城
+    let currentShopItems = [ {name: "初级抑制剂", price: 99, icon: "💊", desc: "缓解轻度发情症状的普通药剂。"}, {name: "无人机盲盒", price: 199, icon: "🎁", desc: "可能开出违禁品。"} ];
+    let selectedShopItemIndex = -1;
+
+    function openShopApp() { document.getElementById('shop-wallet-display').innerText = `¥ ${myWallet.toFixed(2)}`; renderShopItems(); openApp('app-shop'); }
+    function renderShopItems() { const container = document.getElementById('shop-items-container'); container.innerHTML = ''; currentShopItems.forEach((item, idx) => { container.innerHTML += `<div style="background:#fff; border-radius:12px; padding:15px; text-align:center; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.03);" onclick="openShopActionModal(${idx})"><div style="font-size:40px; margin-bottom:10px;">${item.icon || '📦'}</div><div style="font-weight:bold; font-size:14px; margin-bottom:5px; height:38px; overflow:hidden;">${item.name}</div><div style="color:#f02b2b; font-weight:bold;">¥ ${item.price.toFixed(2)}</div></div>`; }); }
+    async function refreshShopItems() { if(userConfig.isSimulated || !pConfig.key) { showToast("配置API后即可刷新货架"); return; } document.getElementById('shop-loading').style.display = 'block'; document.getElementById('shop-items-container').style.display = 'none'; const prompt = `你是废土世界"现代兽人农场"里的黑市商城AI。请生成6个售卖的奇葩道具或外卖。符合软色情、项圈、抑制剂、异变饲料、防身武器等设定。严格返回纯JSON数组：[{"name":"商品名","price":价格(数字),"icon":"emoji图标","desc":"详细功效描述"}]`; try { const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.9 }) }); const data = await res.json(); currentShopItems = extractJSON(data.choices[0].message.content); localStorage.setItem('shopItems', JSON.stringify(currentShopItems)); renderShopItems(); showToast("货架已刷新！"); } catch(e) { showToast("进货失败，请检查网络", true); } finally { document.getElementById('shop-loading').style.display = 'none'; document.getElementById('shop-items-container').style.display = 'grid'; } }
+    function openShopActionModal(idx) { selectedShopItemIndex = idx; const item = currentShopItems[idx]; document.getElementById('shop-modal-item-info').innerHTML = `<b>${item.icon} ${item.name}</b> <span style="color:#f02b2b;">¥${item.price}</span><br><small>${item.desc}</small>`; const npcSel = document.getElementById('shop-action-npc'); npcSel.innerHTML = ''; npcs.forEach(n => { npcSel.innerHTML += `<option value="${n.name}">${n.name}</option>`; }); document.getElementById('modal-shop-action').style.display = 'flex'; }
+    async function executeShopAction(type) { const item = currentShopItems[selectedShopItemIndex]; const targetNpcName = document.getElementById('shop-action-npc').value; const c = getOrCreateContact(targetNpcName); document.getElementById('modal-shop-action').style.display = 'none'; if(type === 'buy') { if(myWallet < item.price) { alert("❌ 狗东小金库余额不足，无法购买赠送！"); return; } myWallet -= item.price; localStorage.setItem('myWallet', myWallet); document.getElementById('shop-wallet-display').innerText = `¥ ${myWallet.toFixed(2)}`; showToast(`成功购买并打包发送给 ${targetNpcName}`); currentChatId = c.id; await sendPhoneMsgExt('link', item.desc, item.price, "", {itemName: item.name}); c.history.push({ role: 'user', type: 'text', content: `这个送给你。` }); openApp('app-chat-room'); renderPhoneHistory(); await triggerPhoneAPI(c, `\n【特殊事件】：玩家刚刚花钱在商城购买了【${item.name}】送给你。请根据你的性格给出反应。`); } else if (type === 'beg') { showToast(`已将链接发送给 ${targetNpcName} 索要`); currentChatId = c.id; await sendPhoneMsgExt('link', item.desc, item.price, "", {itemName: item.name}); c.history.push({ role: 'user', type: 'text', content: `我想买这个，给我买嘛。` }); openApp('app-chat-room'); renderPhoneHistory(); await triggerPhoneAPI(c, `\n【特殊事件】：玩家发了一个商城的商品链接【${item.name}（价格：¥${item.price}）】给你，并向你撒娇索要。如果你的性格愿意给钱，请必须在回复末尾加上【转账：${item.price}】。如果不愿意，请嘲讽或提出邪恶的交换条件。`); } }
+
+    function playMiniGame(e) { myWallet += 1; localStorage.setItem('myWallet', myWallet); document.getElementById('muyu-result').innerText = `当前功德 / 钱包余额: ¥${myWallet}`; let plus = document.createElement('div'); plus.className = 'gongde-plus'; plus.innerText = '功德+1'; let x = e.clientX; let y = e.clientY; if(x === undefined && e.touches && e.touches.length > 0) { x = e.touches[0].clientX; y = e.touches[0].clientY; } if(x === undefined) { let rect = e.target.getBoundingClientRect(); x = rect.left + rect.width/2; y = rect.top; } plus.style.left = (x - 30) + 'px'; plus.style.top = (y - 30) + 'px'; document.body.appendChild(plus); setTimeout(() => plus.remove(), 800); }
+
+    // 同人文生成器
+    let currentFanficContext = []; let fanficHistory = []; let activeFanficId = null; let fanficStyles = [];
+    function initFanficStyles() { let saved = localStorage.getItem('fanficStyles'); if(saved) fanficStyles = JSON.parse(saved); else fanficStyles = ['高能拉扯/隐秘悸动', '病娇/强制爱', '甜宠/治愈日常']; renderFanficStyles(); }
+    function renderFanficStyles() { let sel = document.getElementById('fanfic-style-select'); if(!sel) return; sel.innerHTML = ''; fanficStyles.forEach(s => { sel.innerHTML += `<option value="${s}">${s}</option>`; }); sel.innerHTML += `<option value="add_new">➕ 自定义新文风...</option>`; }
+    function handleFanficStyleChange(sel) { if(sel.value === 'add_new') { let newStyle = prompt("请输入你想要的专属文风（如：废土克苏鲁风）："); if(newStyle && newStyle.trim() !== '') { fanficStyles.push(newStyle.trim()); localStorage.setItem('fanficStyles', JSON.stringify(fanficStyles)); renderFanficStyles(); sel.value = newStyle.trim(); } else { sel.selectedIndex = 0; } } }
+    function loadFanficHistory() { let saved = localStorage.getItem('fanficHistory'); if(saved) { fanficHistory = JSON.parse(saved); renderFanficHistoryUI(); } }
+    function renderFanficHistoryUI() { const container = document.getElementById('fanfic-history-list'); if(!container) return; container.innerHTML = ''; if(fanficHistory.length === 0) { container.innerHTML = '<div style="color:#ccc; font-size:12px;">暂无产粮记录...</div>'; return; } fanficHistory.forEach((item, idx) => { container.innerHTML += `<div class="contact-item" style="padding:12px; background:#fff; border-radius:12px; display:flex; align-items:center; box-shadow:0 2px 5px rgba(0,0,0,0.02);"><div style="font-size:24px; margin-right:10px; cursor:pointer;" onclick="openOldFanfic(${idx})">📜</div><div style="flex:1; cursor:pointer;" onclick="openOldFanfic(${idx})"><b>${item.title}</b><br><small style="color:#8e8e93;">${item.date}</small></div><div onclick="deleteFanficHistory(${idx})" style="color:#ff3b30; font-size:18px; padding:5px; cursor:pointer;">🗑️</div></div>`; }); }
+    function deleteFanficHistory(idx) { if(confirm("真的要永久删除这条产粮记录吗？")) { fanficHistory.splice(idx, 1); localStorage.setItem('fanficHistory', JSON.stringify(fanficHistory)); renderFanficHistoryUI(); } }
+    function openOldFanfic(idx) { let item = fanficHistory[idx]; activeFanficId = item.id; document.getElementById('zh-title-text').innerText = item.title; currentFanficContext = item.context || []; document.getElementById('zh-content-box').innerHTML = item.html || ''; document.getElementById('fanfic-config-area').style.display = 'none'; document.getElementById('fanfic-reader-area').style.display = 'flex'; setTimeout(() => { document.getElementById('zh-article-body').scrollTop = document.getElementById('zh-article-body').scrollHeight; }, 100); }
+    function openFanficApp() { const sel = document.getElementById('fanfic-npc-select'); sel.innerHTML = ''; npcs.forEach(n => sel.innerHTML += `<option value="${n.name}">${n.name}</option>`); document.getElementById('fanfic-config-area').style.display = 'flex'; document.getElementById('fanfic-reader-area').style.display = 'none'; openApp('app-fanfic'); renderFanficHistoryUI(); }
+    function closeFanficReader() { document.getElementById('fanfic-reader-area').style.display = 'none'; document.getElementById('fanfic-config-area').style.display = 'flex'; renderFanficHistoryUI(); }
+    async function generateFanfic() { if(userConfig.isSimulated || !pConfig.key) { alert("需要配置API Key！"); return; } const npcName = document.getElementById('fanfic-npc-select').value; const plot = document.getElementById('fanfic-plot').value.trim() || "日常互动"; const style = document.getElementById('fanfic-style-select').value; const npc = npcs.find(n => n.name === npcName); let activeWbs = worldbooks.filter(wb => wb.scope === 'all' || wb.scope === 'fanfic').map(wb => `- ${wb.keyword}: ${wb.content}`).join('\n'); document.getElementById('fanfic-loading').style.display = 'block'; document.getElementById('zh-title-text').innerText = `${player.name}与${npc.name}的秘密档案`; const prompt = `写一篇【${player.name}】（${player.desc}）和【${npcName}】（${npc.desc}）的小说。核心梗：${plot}。文风：${style}。世界设定参考：\n${activeWbs}\n约800字。\n极其重要：请严格只返回一个JSON对象。格式如下：\n{"text": "正文(段落之间用\\\\n分隔)...", "comments": [{"name": "男主名", "content": "强烈的占有欲/吃醋评论"}]}\n注：请务必在comments数组中提供刚好 9 条评论数据，分段供我插入文章中！`; try { const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.85 }) }); const data = await res.json(); let extracted = extractJSON(data.choices[0].message.content); let jsonObj = Array.isArray(extracted) ? extracted[0] : extracted; const text = jsonObj?.text || jsonObj?.content || "解析失败"; const comments = jsonObj?.comments || []; currentFanficContext = [{role:"user", content:prompt}, {role:"assistant", content:text}]; renderZhihuArticle(text, comments, true, false); document.getElementById('fanfic-config-area').style.display = 'none'; document.getElementById('fanfic-reader-area').style.display = 'flex'; } catch(e) { alert("生成/解析失败: " + e.message); } finally { document.getElementById('fanfic-loading').style.display = 'none'; } }
+    async function continueFanfic() { const input = document.getElementById('zh-reply-input'); const text = input.value.trim(); if(!text) return; input.value = ''; document.getElementById('zh-reply-btn').innerText = "码字中..."; document.getElementById('zh-reply-btn').disabled = true; currentFanficContext.push({role:"user", content:`接下来的剧情要求：${text}。请紧接上文继续写。\n极其重要：严格遵守纯JSON对象格式：{"text":"正文...", "comments": [{"name": "男主名", "content": "..."}]}(请务必给出刚好9条评论数据)`}); try { const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: currentFanficContext, temperature: 0.85 }) }); const data = await res.json(); let extracted = extractJSON(data.choices[0].message.content); let jsonObj = Array.isArray(extracted) ? extracted[0] : extracted; const newText = jsonObj?.text || jsonObj?.content || "解析失败"; const newComments = jsonObj?.comments || []; currentFanficContext.push({role:"assistant", content:newText}); renderZhihuArticle(newText, newComments, false, false); } catch(e) { alert("追更失败: " + e.message); } finally { document.getElementById('zh-reply-btn').innerText = "追更"; document.getElementById('zh-reply-btn').disabled = false; } }
+    function renderZhihuArticle(text, comments = [], isNew = false, isHistoryLoad = false) { const box = document.getElementById('zh-content-box'); if(isNew) box.innerHTML = ''; else box.innerHTML += `<div class="zh-update-divider"><span>太太已更新</span></div>`; const paragraphs = text.split('\n').filter(p => p.trim()); let pLen = paragraphs.length; let idx1 = Math.max(0, Math.floor(pLen * 0.33) - 1); let idx2 = Math.max(0, Math.floor(pLen * 0.66) - 1); let idx3 = Math.max(0, pLen - 1); let cGroup1 = comments.slice(0, 3); let cGroup2 = comments.slice(3, 6); let cGroup3 = comments.slice(6); paragraphs.forEach((p, idx) => { let paraHtml = `<div style="margin-bottom:15px; position:relative; line-height:1.8;" class="zh-para">${p}`; let targetGroup = null; if(idx === idx1 && cGroup1.length > 0) targetGroup = cGroup1; else if(idx === idx2 && cGroup2.length > 0) targetGroup = cGroup2; else if(idx === idx3 && cGroup3.length > 0) targetGroup = cGroup3; if (targetGroup && targetGroup.length > 0 && !isHistoryLoad) { let cId = 'comment-' + Date.now() + Math.floor(Math.random()*100); let cList = targetGroup.map(c => `<div style="padding:8px 0; border-bottom:1px solid #eee; font-size:14px;"><b style="color:#0066ff;">${c.name}</b>: ${c.content}</div>`).join(''); paraHtml += `<span style="position:absolute; right:-25px; top:5px; background:#f0f0f0; color:#8590a6; padding:3px 8px; border-radius:12px; font-size:12px; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.15);" onclick="document.getElementById('${cId}').style.display = document.getElementById('${cId}').style.display === 'none' ? 'block' : 'none'">💬 ${targetGroup.length}</span>`; paraHtml += `<div id="${cId}" style="display:none; background:#f9f9f9; padding:12px; border-radius:8px; margin-top:10px; border:1px solid #ebebeb; color:#121212; animation: fadeInZhihu 0.3s ease;"><div style="font-weight:bold; font-size:13px; margin-bottom:5px; color:#8590a6;">NPC 追更热评</div>${cList}</div>`; } paraHtml += `</div>`; box.innerHTML += paraHtml; }); document.getElementById('zh-article-body').scrollTop = document.getElementById('zh-article-body').scrollHeight; if(!isHistoryLoad) { if(isNew) { activeFanficId = Date.now().toString(); fanficHistory.unshift({ id: activeFanficId, title: document.getElementById('zh-title-text').innerText, date: new Date().toLocaleString(), text: text, context: currentFanficContext, html: box.innerHTML }); } else { let item = fanficHistory.find(x => x.id === activeFanficId); if(item) { item.context = currentFanficContext; item.html = box.innerHTML; } } localStorage.setItem('fanficHistory', JSON.stringify(fanficHistory)); renderFanficHistoryUI(); } }
+
+    // 论坛系统
+    let forumTab = "normal"; let forumPosts = []; let currentViewingPostId = null; let forumIdentities = [];
+    function initForumIdentities() { let saved = localStorage.getItem('forumIdentities'); if(saved) forumIdentities = JSON.parse(saved); else forumIdentities = ['匿名用户']; renderForumIdentities(); }
+    function renderForumIdentities() { let sel = document.getElementById('forum-post-identity'); if(!sel) return; sel.innerHTML = `<option value="${player.name}">本体 (${player.name})</option>`; forumIdentities.forEach(id => { sel.innerHTML += `<option value="${id}">${id}</option>`; }); sel.innerHTML += `<option value="add_new">➕ 添加新身份...</option>`; }
+    function handleIdentityChange(sel) { if(sel.value === 'add_new') { let newId = prompt("请输入新身份马甲（如：吃瓜群众）："); if(newId && newId.trim() !== '') { forumIdentities.push(newId.trim()); localStorage.setItem('forumIdentities', JSON.stringify(forumIdentities)); renderForumIdentities(); sel.value = newId.trim(); } else { sel.selectedIndex = 0; } } }
+    function openForumApp() { openApp('app-forum'); document.getElementById('forum-list-view').style.display = 'flex'; document.getElementById('forum-detail-view').style.display = 'none'; if (forumPosts.length === 0) refreshForum(); }
+    function switchForumTab() { forumTab = forumTab === "normal" ? "dark" : "normal"; const appView = document.getElementById('app-forum'); const detailView = document.getElementById('forum-detail-view'); if(forumTab === "dark") { document.getElementById('forum-tab-title').innerHTML = "<span style='color:#e0245e;'>👁️ 里世界监控</span>"; appView.style.background = "#14171a"; appView.style.color = "#e1e8ed"; detailView.style.background = "#14171a"; detailView.style.color = "#e1e8ed"; document.getElementById('forum-post-btn-icon').style.display = "none"; document.getElementById('forum-input-bar-container').style.display = "none"; showToast("已切入里世界监控...禁止出声", true); } else { document.getElementById('forum-tab-title').innerText = "首页推荐"; appView.style.background = "#f5f8fa"; appView.style.color = "#14171a"; detailView.style.background = "#f5f8fa"; detailView.style.color = "#14171a"; document.getElementById('forum-post-btn-icon').style.display = "inline"; document.getElementById('forum-input-bar-container').style.display = "flex"; showToast("已回到表层网络"); } refreshForum(); }
+    
+    async function refreshForum() {
+        if(userConfig.isSimulated || !pConfig.key) { showToast("请先在手机设置中配置API Key"); return; }
+        const box = document.getElementById('forum-content'); box.innerHTML = `<div style="text-align:center; padding:50px 0;"><div class="spinner" style="margin:0 auto 15px;"></div><div>正在连接网络节点...</div></div>`;
+        let activeWbs = worldbooks.filter(wb => wb.scope === 'all' || wb.scope === 'forum').map(wb => `- ${wb.keyword}: ${wb.content}`).join('\n');
+        let postCount = pConfig.forumPostCount || 6; let npcNames = npcs.map(n=>n.name).join('、');
+        
+        let focusPrompt = forumTab === "dark" 
+            ? `生成【里世界】的匿名帖子。极其重要：这是【农场里其他的NPC、羁绊角色(${npcNames})和原住民】倾诉内心真实软色情欲望、变异感官失控和隐秘XP的法外之地。这【绝对不是】玩家(${player.name})的内心世界！发帖人全部必须是NPC！文字要充满压抑的拉扯感。参考设定：\n${activeWbs}` 
+            : `扮演农场里的羁绊角色(${npcNames})和其他幸存者NPC发布【表层世界】日常水贴。绝不能是玩家发的。参考设定：\n${activeWbs}`;
+        
+        const sysPrompt = `你是一个论坛生成器。当前玩家是：${player.name}（玩家只是潜水看帖的旁观者！发帖人绝不能是玩家！）。\n${focusPrompt}\n
+        【绝对强制命令】：
+        1. 必须生成正好 ${postCount} 条帖子！
+        2. 其中必须有至少1到2个帖子是由主要角色（${npcNames}）发出的！
+        3. 在任意普通NPC发的帖子里的 \`replies\` 数组中，主要角色（${npcNames}）必须像个真实活人一样去评论/吃瓜/阴阳怪气！
+        严格返回纯JSON对象格式（包含键名 posts）：\n{"posts": [ { "id":"post_1", "name":"发帖NPC昵称", "handle":"@账号", "time":"刚刚", "content":"短推文", "fullText":"长文...", "replies": [{"name":"评论者(可以是羁绊角色)","content":"评论内容"}] } ]}`;
+        
+        try {
+            const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:"user", content:sysPrompt}], temperature: 0.9 }) });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`); const data = await res.json(); 
+            let parsed = extractJSON(data.choices[0].message.content);
+            forumPosts = parsed.posts || parsed;
+            renderForumList();
+        } catch(e) { box.innerHTML = `<div style="text-align:center; padding:40px; color:#e0245e;"><b>节点连接失败</b><br><span style="font-size:12px;">${e.message}</span></div>`; }
+    }
+    
+    function renderForumList() { const box = document.getElementById('forum-content'); box.innerHTML = ''; forumPosts.forEach(post => { box.innerHTML += `<div class="tw-post" onclick="openPostDetail('${post.id}')"><div class="tw-avatar"><img src="https://api.dicebear.com/7.x/notionists/svg?seed=${post.name}"></div><div class="tw-body"><div style="display:flex; gap:5px; margin-bottom:4px;"><span style="font-weight:bold; font-size:15px;">${post.name}</span> <span style="font-size:14px; color:#657786;">${post.handle} · ${post.time}</span></div><div class="tw-content">${post.content || post.fullText.substring(0,40)+'...'}</div></div></div>`; }); }
+    async function openPostDetail(postId) { currentViewingPostId = postId; const post = forumPosts.find(p => p.id === postId); if(!post) return; document.getElementById('forum-list-view').style.display = 'none'; document.getElementById('forum-detail-view').style.display = 'flex'; document.getElementById('fd-main').innerHTML = `<div style="display:flex; gap:10px; align-items:center; margin-bottom:15px;"><div class="tw-avatar" style="width:50px;height:50px;"><img src="https://api.dicebear.com/7.x/notionists/svg?seed=${post.name}"></div><div><div style="font-weight:bold; font-size:16px;">${post.name}</div><div style="font-size:14px; color:#657786;">${post.handle}</div></div></div><div style="font-size:18px; line-height:1.6; white-space:pre-wrap; word-wrap:break-word; margin-bottom:15px;">${post.fullText}</div>`; renderReplies(); if (!post.replies || post.replies.length === 0) fetchSystemPostReplies(post); }
+    function closeForumDetail() { document.getElementById('forum-detail-view').style.display = 'none'; document.getElementById('forum-list-view').style.display = 'flex'; renderForumList(); }
+    function renderReplies() { const post = forumPosts.find(p => p.id === currentViewingPostId); const box = document.getElementById('fd-replies-list'); box.innerHTML = ''; if(post && post.replies) { post.replies.forEach(r => { let rAvatar = r.isUser ? "🧔" : `<img src="https://api.dicebear.com/7.x/notionists/svg?seed=${r.name}" style="width:100%;height:100%;object-fit:cover;">`; box.innerHTML += `<div style="display:flex; gap:10px; padding:15px; border-bottom:1px solid #e1e8ed;"><div class="tw-avatar" style="width:40px;height:40px;background:#333;">${rAvatar}</div><div style="flex:1;"><div style="font-weight:bold; font-size:15px;">${r.name}</div><div style="font-size:15px; line-height:1.5; margin-top:4px;">${r.content}</div></div></div>`; }); } document.getElementById('forum-detail-scroll').scrollTop = document.getElementById('forum-detail-scroll').scrollHeight; }
+    
+    async function fetchSystemPostReplies(post) { 
+        document.getElementById('fd-replies-loading').style.display = 'block'; 
+        let replyCount = pConfig.forumReplyCount || 5; let npcNames = npcs.map(n=>n.name).join('、');
+        const prompt = `帖子：${post.name}说"${post.fullText}"\n请生成 ${replyCount} 条跟帖。\n强制要求：其中必须包含主要羁绊角色（${npcNames}）的吃瓜/回复/阴阳怪气，要像活人一样去评论！严格返回纯JSON对象格式：{"replies": [{"name":"评论者","content":"内容..."}]}`; 
+        try { 
+            const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.85 }) }); 
+            const data = await res.json(); 
+            let parsed = extractJSON(data.choices[0].message.content); 
+            post.replies = parsed.replies || parsed; 
+            renderReplies(); 
+        } catch(e) {} finally { document.getElementById('fd-replies-loading').style.display = 'none'; } 
+    }
+    
+    async function submitUserPost() { 
+        const input = document.getElementById('forum-post-input');
+        const btn = document.getElementById('btn-forum-send');
+        const text = input.value.trim(); if(!text) return; 
+        const identity = document.getElementById('forum-post-identity').value || player.name; 
+        
+        btn.disabled = true;
+        let newPost = { id: 'post_user_' + Date.now(), name: identity, handle: "@" + identity, time: "刚刚", content: text, fullText: text, replies: [], isUserPost: true }; 
+        forumPosts.unshift(newPost); document.getElementById('modal-forum-post').style.display = 'none'; renderForumList(); showToast("推文发送成功！"); 
+        
+        const prompt = `玩家用身份【${identity}】发了动态："${text}"。请让羁绊角色（${npcs.map(n=>n.name).join("、")}）立刻像真实活人一样来留言。严格返回JSON对象：{"replies": [{"name":"男主","content":"留言..."}]}`; 
+        try { 
+            const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.85 }) }); 
+            const data = await res.json(); 
+            let parsed = extractJSON(data.choices[0].message.content); 
+            newPost.replies = parsed.replies || parsed; 
+            if(currentViewingPostId === newPost.id) renderReplies(); renderForumList(); showToast("有新消息提醒"); 
+        } catch(e) {} finally {
+            input.value = ''; btn.disabled = false;
+        }
+    }
+    
+    async function sendForumReply() { 
+        const input = document.getElementById('forum-reply-input'); 
+        const btn = document.getElementById('btn-forum-reply');
+        const text = input.value.trim(); if(!text) return; 
+        const post = forumPosts.find(p => p.id === currentViewingPostId); if(!post) return; 
+        
+        post.replies.push({ name: player.name, content: text, isUser: true }); 
+        input.value = ''; btn.disabled = true; renderReplies(); 
+        document.getElementById('fd-replies-loading').style.display = 'block'; 
+        
+        try { 
+            const prompt = `在帖子(${post.fullText})下，玩家(${player.name})刚刚回复了"${text}"。请让帖子的主人或羁绊角色（${npcs.map(n=>n.name).join("、")}）像活人一样对玩家进行1-2条真实回复/接龙。严格返回JSON对象：{"replies": [{"name":"..","content":".."}]}`; 
+            const res = await fetch(`${pConfig.url.replace(/\/$/, '')}/chat/completions`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${pConfig.key}` }, body: JSON.stringify({ model: pConfig.model, messages: [{role:"user", content:prompt}], temperature: 0.85 }) }); 
+            const data = await res.json(); 
+            let parsed = extractJSON(data.choices[0].message.content); 
+            let newReps = parsed.replies || parsed;
+            post.replies = post.replies.concat(newReps); 
+            renderReplies(); 
+        } catch(e) {} finally { 
+            document.getElementById('fd-replies-loading').style.display = 'none'; btn.disabled = false;
+        } 
+    }
+</script>
+</body>
+</html>
